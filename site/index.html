@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>uzbench reytingi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE public leaderboard: a newspaper graphics desk dressed in Samarkand tile
+   IDEA a Registan tile panel: girih star band crowns the page, rows set like glazed tiles
+   PICTURE the live ranking itself: bars with confidence whiskers, filterable by task and model type
+   COLOUR white ground (night: deep lapis), lapis #123f7a, turquoise #10a3b5, saffron #e8a427 for the leader
+   TYPE Unbounded 700 for titles and big figures + Inter for text and numbers
+   LAYOUT lapis band with title and three figures, then the full-width table; below: heatmap | open-vs-closed, price scatter, method, data, join, footer */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1730);--ink:light-dark(#0d1b33,#eef3fb);--mut:light-dark(#4d5b73,#a9b7cf);--line:light-dark(#dfe5ee,#22355a);--soft:light-dark(#f2f6fb,#102244);--lap:#123f7a;--tur:light-dark(#0b8fa0,#3cc6d6);--saf:#e8a427;--bar:light-dark(#123f7a,#3cc6d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--tur)}
+h1,h2,.big{font-family:Unbounded,Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,34px);margin-bottom:8px}
+h3{font-size:17px;margin:0 0 6px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:6px 22px;flex-wrap:wrap;padding:10px max(5vw,16px)}
+.logo{display:flex;align-items:center;gap:8px;font:700 18px Unbounded,sans-serif;color:var(--ink);text-decoration:none;margin-right:auto}
+nav .links{display:flex;gap:4px 18px;flex-wrap:wrap}
+nav .links a{color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;padding:8px 0}
+nav .links a:hover{color:var(--tur)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;background:var(--saf);color:#1b1300;font-weight:700;text-decoration:none;border:0;cursor:pointer;font-size:15px}
+.btn:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--saf);outline-offset:2px}
+.hero{position:relative;background:var(--lap);color:#fff;overflow:hidden}
+.hero svg.girih{position:absolute;inset:0;width:100%;height:100%}
+.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end}
+.hero h1{font-size:clamp(30px,4.4vw,50px)}
+.hero p{max-width:60ch;color:#d6e3f5;margin:14px 0 0}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fig3{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:14px}
+.fig3 b{display:block;font:700 clamp(24px,3vw,34px) Unbounded,sans-serif}
+.fig3 span{font-size:13px;color:#d6e3f5}
+.demo{background:light-dark(#fff4dc,#3a2a06);color:light-dark(#5a3d00,#ffd98a);font-size:14px;text-align:center;padding:8px 16px}
+.bar-tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin:18px 0 12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{min-height:44px;font-size:16px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:min(260px,100%)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:10px 8px;border-bottom:2px solid var(--ink);white-space:nowrap}
+th button{all:unset;cursor:pointer;padding:4px 0}
+th[aria-sort] button::after{content:" ↓"}th[aria-sort=ascending] button::after{content:" ↑"}
+td{padding:12px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th.l,td.l{text-align:left}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--soft)}
+.rank{font:700 18px Unbounded,sans-serif;width:44px;text-align:center}
+.r1 .rank{color:var(--saf)}
+.mname{font-weight:600}.mprov{display:block;font-size:13px;color:var(--mut)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:2px}
+.t-o{background:color-mix(in srgb,var(--tur) 18%,transparent);color:var(--tur)}
+.t-y{background:color-mix(in srgb,#6b7a99 20%,transparent);color:var(--mut)}
+.meter{position:relative;height:12px;background:var(--soft);border-radius:6px;min-width:120px}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--bar);border-radius:6px}
+.r1 .meter i{background:var(--saf)}
+.meter s{position:absolute;top:-3px;bottom:-3px;border-left:2px solid var(--ink);border-right:2px solid var(--ink);opacity:.45}
+.score{font-weight:700;font-size:17px}
+.cat{color:var(--mut)}
+.cat.best{color:var(--ink);font-weight:700}
+tr.detail td{background:var(--soft);white-space:normal;text-align:left;cursor:default}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;padding:8px 4px}
+.hrow{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.hrow .meter{min-width:0;height:10px}
+.note{font-size:13px;color:var(--mut)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.heat{display:grid;gap:3px;font-size:13px}
+.heat div{padding:8px 6px;text-align:center;border-radius:4px;font-variant-numeric:tabular-nums}
+.heat .hh{color:var(--mut);font-weight:600;background:none}
+.heat .hm{text-align:left;font-weight:600;background:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.db{position:relative;height:28px;margin:4px 0 14px;border-top:1px solid var(--line)}
+.db .ln{position:absolute;top:13px;height:3px;background:var(--line)}
+.db .dot{position:absolute;top:6px;width:16px;height:16px;border-radius:50%;margin-left:-8px;border:2px solid var(--bg)}
+.dlabel{display:flex;justify-content:space-between;font-size:14px}
+.fig{position:relative;min-height:380px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;fill:var(--ink);font:13px Inter,sans-serif}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg)}
+.card .big{font-size:22px;color:var(--tur);margin-bottom:6px}
+.steps{counter-reset:s;display:grid;gap:12px;padding:0;list-style:none}
+.steps li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px}
+.steps li::before{content:counter(s);font:700 18px Unbounded,sans-serif;width:40px;height:40px;border-radius:10px;background:var(--lap);color:#fff;display:grid;place-items:center}
+pre{color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:14px;overflow-x:auto;margin:8px 0 0}
+.lapband{background:var(--lap);color:#fff}
+.lapband p{color:#d6e3f5}
+.lapband a:not(.btn){color:#fff;text-underline-offset:3px}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between}
+.lang{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px;margin:7px 0}
+.lang .meter{min-width:0;height:14px}
+.lang.uz{font-weight:700}.lang.uz .meter i{background:var(--saf)}
+.strip{display:grid;grid-template-columns:9em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:14px;padding:9px 0;border-bottom:1px solid var(--line)}
+.trk{position:relative;height:30px}
+.trk::before{content:"";position:absolute;left:0;right:0;top:15px;border-top:1px solid var(--line)}
+.trk b{position:absolute;top:10px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:color-mix(in srgb,var(--mut) 55%,transparent)}
+.trk b.u{top:7px;width:16px;height:16px;margin-left:-8px;background:var(--saf);border:2px solid var(--bg);z-index:1}
+.trk em{position:absolute;top:-6px;font-style:normal;font-size:12px;color:var(--mut);transform:translateX(-50%);white-space:nowrap}
+.trk em.u{color:var(--ink);font-weight:700}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-left:calc(9em + 10px);margin-right:calc(3.4em + 10px)}
+@media(max-width:600px){.trk em:not(.u){display:none}.strip{grid-template-columns:6.5em minmax(0,1fr) 3em}.axis{margin-left:calc(6.5em + 10px);margin-right:calc(3em + 10px)}.lang{grid-template-columns:6.5em minmax(0,1fr) 2.6em}}
+.atools{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;margin:18px 0 14px}
+.atools label{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
+.atools select{min-height:44px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);max-width:min(320px,90vw)}
+.atools .chk{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);font-weight:500;font-size:15px}
+.atools .chk input{width:20px;height:20px;accent-color:var(--lap)}
+.pager{display:flex;align-items:center;gap:8px;margin-left:auto;font-variant-numeric:tabular-nums}
+.pager button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:18px;cursor:pointer}
+.qcard{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px}
+.qtext{font-size:17px;white-space:pre-wrap;margin:8px 0}
+.choices{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:6px}
+.choices li{display:flex;gap:10px;padding:6px 10px;border-radius:8px;background:var(--soft)}
+.choices li.right{background:color-mix(in srgb,var(--tur) 18%,var(--bg));font-weight:600}
+.tgt{margin:8px 0 0;font-size:15px}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17em),1fr));gap:10px}
+.ans{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px}
+.ans header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.ans .vd{margin-left:auto;font-size:13px;font-weight:600}
+.ans p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ans.ok{border-left-color:#1f9d55}.ans.ok .vd{color:#1f9d55}
+.ans.part{border-left-color:var(--saf)}.ans.part .vd{color:light-dark(#9a6400,#e8a427)}
+.ans.bad{border-left-color:#d64545}.ans.bad .vd{color:#d64545}
+.ans details{margin-top:6px}.ans summary{cursor:pointer;font-size:13px;color:var(--tur);min-height:32px;display:flex;align-items:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mv{display:block;font:600 11px/1.2 Inter,sans-serif;margin-top:2px}
+.mv.up{color:light-dark(#14703d,#6fdc98)}.mv.dn{color:light-dark(#a32626,#ff9a9a)}
+.mv.nw{color:var(--tur);text-transform:uppercase;letter-spacing:.04em}
+.whatsnew{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:12px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);font-size:15px}
+.vpill{font:700 13px Unbounded,sans-serif;padding:3px 10px;border-radius:999px;background:var(--lap);color:#fff}
+.hist{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.hist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.hist .now{font-size:13px;font-weight:600;color:var(--mut)}
+.hist a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+@media(max-width:600px){.hist li{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.hero .wrap,.two,.dgrid{grid-template-columns:minmax(0,1fr)}.c-cat{display:none}}
+@media(max-width:600px){td.l{white-space:normal}.tag{margin-left:0}.mname{display:block}.meter{min-width:44px!important}.score{font-size:15px}nav .links{display:none}.figs{grid-template-columns:repeat(3,minmax(0,1fr))}.fig3{padding:10px}td,th{padding:10px 5px}.hrow{grid-template-columns:7.5em minmax(0,1fr) 3em}}
+@media(prefers-reduced-motion:no-preference){.meter i{transition:width .5s ease}}
+</style>
+</head>
+<body>
+<nav aria-label="Asosiy"><div class="wrap">
+  <a class="logo" href="#reyting"><svg width="26" height="26" viewBox="-13 -13 26 26" aria-hidden="true"><rect x="-8" y="-8" width="16" height="16" fill="#10a3b5"/><rect x="-8" y="-8" width="16" height="16" fill="#123f7a" transform="rotate(45)" opacity=".85"/><circle r="3.2" fill="#e8a427"/></svg>uzbench</a>
+  <div class="links"><a href="#reyting">Reyting</a><a href="#topshiriqlar">Topshiriqlar</a><a href="#turkiy">Turkiy tillar</a><a href="#javoblar">Javoblar</a><a href="#metodologiya">Metodologiya</a><a href="#datasetlar">Datasetlar</a></div>
+  <a class="btn" href="#qoshish">Model qo'shish</a>
+</div></nav>
+<div class="demo" id="oldver" role="note" hidden></div>
+<div class="demo" id="partial" role="note" hidden>Diqqat: bu natijalar savollarning faqat bir qismida olingan, shuning uchun taxminiy.</div>
+<div class="demo" id="demo" role="note" hidden>Dizayn prototipi: ballar va javoblar namuna sifatida berilgan, haqiqiy o'lchov natijalari emas. Narxlar OpenRouter ro'yxatidan olingan.</div>
+
+<header class="hero band">
+  <svg class="girih" aria-hidden="true"><defs><pattern id="g" width="72" height="72" patternUnits="userSpaceOnUse"><g transform="translate(36 36)" fill="none" stroke="#3cc6d6" stroke-width="1.4" opacity=".28"><rect x="-17" y="-17" width="34" height="34"/><rect x="-17" y="-17" width="34" height="34" transform="rotate(45)"/><circle r="6"/><path d="M-36 0H-24M24 0H36M0-36V-24M0 24V36"/></g></pattern><linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#123f7a"/><stop offset=".55" stop-color="#123f7a" stop-opacity=".2"/><stop offset="1" stop-color="#123f7a" stop-opacity="0"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><rect width="100%" height="100%" fill="url(#fade)"/></svg>
+  <div class="wrap">
+    <div>
+      <h1>O'zbek tilida qaysi sun'iy intellekt eng yaxshi?</h1>
+      <p>Ochiq va yopiq til modellarini o'zbekcha topshiriqlarda bir xil sharoitda sinovchi ochiq benchmark: bilim, imlo, matnni tushunish, tarjima va erkin yozish.</p>
+    </div>
+    <div class="figs">
+      <div class="fig3"><b id="f-models">9</b><span>model sinaldi</span></div>
+      <div class="fig3"><b id="f-q">5 510</b><span>o'zbekcha savol</span></div>
+      <div class="fig3"><b>6</b><span>ko'nikma yo'nalishi</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band" id="reyting"><div class="wrap">
+  <h2 id="lead-title">Reyting</h2>
+  <p class="note" id="lead-sub"></p>
+  <div class="whatsnew" id="whatsnew" hidden></div>
+  <div class="bar-tools">
+    <div class="seg" role="group" aria-label="Ko'nikma" id="seg-cat"></div>
+    <div class="seg" role="group" aria-label="Model turi" id="seg-type"></div>
+    <input class="search" id="q" type="search" placeholder="Model qidirish" aria-label="Model qidirish">
+  </div>
+  <div class="scroll">
+    <table id="lb">
+      <thead><tr id="lb-head"></tr></thead>
+      <tbody id="lb-body"></tbody>
+    </table>
+  </div>
+  <p class="note">Qatorni bosing: model kartochkasi ochiladi. Chiziq ustidagi qavslar 95% ishonch oralig'i. Ochiq javoblarni hakam model (<span id="judge">—</span>) baholaydi. Yangilangan: <span id="gen">—</span>. # ustunidagi strelka: oldingi versiyaga nisbatan o'rin o'zgarishi.</p>
+</div></section>
+
+<section class="band" id="topshiriqlar" style="background:var(--soft)"><div class="wrap">
+  <div class="two">
+    <div>
+      <h2>Kuchli va zaif tomonlar</h2>
+      <p class="note">Har bir ko'nikma bo'yicha ball. Rang qancha to'q bo'lsa, natija shuncha yuqori.</p>
+      <div class="heat" id="heat"></div>
+    </div>
+    <div>
+      <h2 id="gap-title">Ochiq modellar qayerda ortda qolmoqda</h2>
+      <p class="note">Har bir ko'nikmada eng yaxshi ochiq va eng yaxshi yopiq model.</p>
+      <div class="dlabel" style="margin:14px 0 4px"><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="6" fill="var(--tur)"/></svg> Eng yaxshi ochiq</span><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="6" fill="var(--lap)"/></svg> Eng yaxshi yopiq</span></div>
+      <div id="gap"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="turkiy"><div class="wrap">
+  <h2 id="tk-title">O'zbek tili turkiy tillar orasida</h2>
+  <p class="note" style="max-width:75ch">TUMLU maktab fanlari testi to'qqizta turkiy tilda. Har bir tilda savollar va fanlar har xil, shuning uchun solishtirish taxminiy: u tilning qiyinligini emas, modellar shu tilni qanchalik yaxshi bilishini ko'rsatadi.</p>
+  <div class="two" style="margin-top:18px;align-items:start">
+    <div>
+      <h3>Barcha modellar bo'yicha o'rtacha</h3>
+      <div id="tk-avg"></div>
+    </div>
+    <div>
+      <h3>Har bir modelda o'zbek tilining o'rni</h3>
+      <div id="tk-strips"></div>
+      <div class="axis"><span>40</span><span>60</span><span>80</span><span>100</span></div>
+      <p class="note"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="6" fill="#e8a427"/></svg> o'zbek tili · kulrang nuqtalar boshqa 8 til · o'ngdagi raqam o'zbek tilining 9 til ichidagi o'rni</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="javoblar" style="background:var(--soft)"><div class="wrap">
+  <h2>Modellar nima deb javob berdi</h2>
+  <p class="note" style="max-width:72ch">Har bir ball ortida haqiqiy javoblar turadi. Savolni tanlang va barcha modellarning javobini, to'g'ri javobni va ochiq topshiriqlarda hakamning izohini ko'ring.</p>
+  <div class="atools">
+    <label>Topshiriq <select id="a-task"></select></label>
+    <label>Model <select id="a-model"></select></label>
+    <label class="chk"><input type="checkbox" id="a-diff"> Faqat modellar kelishmagan savollar</label>
+    <div class="pager"><button type="button" id="a-prev" aria-label="Oldingi savol">←</button><span id="a-pos" aria-live="polite">0 / 0</span><button type="button" id="a-next" aria-label="Keyingi savol">→</button></div>
+  </div>
+  <div id="a-body"></div>
+</div></section>
+
+<section class="band" id="narx"><div class="wrap">
+  <h2 id="sc-title">Sifat va narx</h2>
+  <p class="note">Gorizontal o'q: 1 million token narxi (kirish va chiqish o'rtachasi, logarifmik shkala). Chap yuqori burchakka yaqin model arzon va kuchli.</p>
+  <div class="fig" id="scatter"><svg role="img" aria-label="Narx va umumiy ball diagrammasi"></svg></div>
+</div></section>
+
+<section class="band" id="metodologiya" style="background:var(--soft)"><div class="wrap">
+  <h2>Qanday baholanadi</h2>
+  <p class="note" style="max-width:70ch">Barcha modellar bir xil promptlar bilan, temperature 0 da, OpenRouter orqali sinaladi. Har bir javob, prompt va baho ochiq loglarda saqlanadi, shuning uchun istalgan natijani tekshirish mumkin. Saytga faqat barcha savollarda o'tkazilgan to'liq baholash chiqadi: savollarning bir qismida qilingan sinov natijalari e'lon qilinmaydi.</p>
+  <div class="cards" style="margin-top:18px">
+    <div class="card"><div class="big">Test</div><h3>Bilim va imlo</h3><p class="note">TUMLU maktab fanlari, UzLiB imlo va leksika savollari. Model faqat harfni tanlaydi, aniqlik o'lchanadi.</p></div>
+    <div class="card"><div class="big">Tushunish</div><h3>Belebele</h3><p class="note">O'zbekcha matnni o'qib, savolga javob berish. Matn va savol bir xil, faqat til farq qiladi.</p></div>
+    <div class="card"><div class="big">chrF++</div><h3>Tarjima</h3><p class="note">FLORES-200: ingliz va o'zbek tillari orasida ikki yo'nalishda. Apostrof variantlari (o‘, oʻ, o') bir xil hisoblanadi.</p></div>
+    <div class="card"><div class="big">Hakam</div><h3>Erkin yozish</h3><p class="note">Xat, tushuntirish, xulosa, rasmiy ariza. Hakam model mazmun, o'zbek tilining sifati va ko'rsatmaga amal qilishni baholaydi; boshqa tildagi javob 0 ball.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="datasetlar"><div class="wrap">
+  <h2>Datasetlar</h2>
+  <div class="scroll"><table>
+    <thead><tr><th class="l">To'plam</th><th class="l c-cat">Nima o'lchaydi</th><th>Savollar</th><th class="l">Litsenziya</th></tr></thead>
+    <tbody id="ds"></tbody>
+  </table></div>
+  <p class="note">Takroriy variantli noaniq savollar olib tashlangan. TUMLU javob variantlari aralashtiriladi, chunki asl to'plamda to'g'ri javobning 49% B harfida.</p>
+</div></section>
+
+<section class="band" id="versiyalar" style="background:var(--soft)"><div class="wrap">
+  <h2>Versiyalar tarixi</h2>
+  <p class="note" style="max-width:70ch">Har bir yangi baholash alohida versiya sifatida e'lon qilinadi. Eski versiyalar o'zgarmaydi: istalganini ochib, o'sha paytdagi reytingni ko'rish mumkin.</p>
+  <ol class="hist" id="hist"></ol>
+</div></section>
+
+<section class="band lapband" id="qoshish"><div class="wrap two">
+  <div>
+    <h2>Modelingizni qo'shing</h2>
+    <p>O'zbek tili uchun model o'qitdingizmi yoki reytingda yo'q modelni ko'rmoqchimisiz? Benchmark kodi va savollari ochiq. Modelni taklif qiling: uni o'zimiz to'liq baholab, reytingga qo'shamiz.</p>
+    <p><a class="btn" href="https://github.com/rifqat/uzbench/issues/new">Model taklif qilish</a> &nbsp; <a href="https://github.com/rifqat/uzbench">Kod GitHub'da</a></p>
+  </div>
+  <ol class="steps">
+    <li><div><b>GitHub'da taklif yozing</b>: model nomi va OpenRouter ID'si. Model OpenRouter'da bo'lishi kerak.<pre>openrouter/&lt;provayder&gt;/&lt;model&gt;</pre></div></li>
+    <li><div><b>Biz baholaymiz</b>: barcha topshiriqlar bo'yicha to'liq, boshqa modellar bilan bir xil sharoitda va bir xil hakam bilan.</div></li>
+    <li><div><b>Natija reytingning keyingi versiyasida chiqadi.</b> O'zingiz sinab ko'rishingiz ham mumkin (<code>./scripts/run_all.sh models.txt</code>, OpenRouter kaliti kerak, yozish topshirig'ida hakam model ham pul sarflaydi), lekin reytingga faqat biz o'tkazgan baholash kiradi.</div></li>
+  </ol>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+  <div><b style="color:var(--ink)">uzbench</b> · o'zbekcha LLM benchmark · inspect_ai asosida · <a href="#versiyalar" id="foot-ver">Versiyalar tarixi</a></div>
+  <div>Datasetlar: UzLiB (MIT), TUMLU (CC-BY-4.0), Belebele va FLORES-200 (CC-BY-SA-4.0)</div>
+</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = x => x == null ? "—" : Number(x).toFixed(1);
+const num = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+const OY = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
+const fdate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return m ? `${+m[3]}-${OY[+m[2]-1]} ${m[1]}` : esc(d); };
+const VNAME = /^[A-Za-z0-9._-]{1,40}$/;
+const VIEW = (() => { const v = new URLSearchParams(location.search).get("v"); return v && VNAME.test(v) ? v : null; })();
+const tag = t => t==="o" ? '<span class="tag t-o">ochiq</span>' : '<span class="tag t-y">yopiq</span>';
+
+function boot(D){
+const CATS = D.cats, M = D.models, DS = D.datasets;
+M.forEach(m => {
+  const ok = m.s.every(x => x != null);
+  m.avg = ok ? m.s.reduce((a,b)=>a+b,0)/m.s.length : null;
+  m.price = m.pin != null && m.pout != null ? (m.pin+m.pout)/2 : null;
+});
+if (D.demo) $("demo").hidden = false;
+if (D.partial) $("partial").hidden = false;
+const V = D.version, HIST = (D.history || []).filter(h => VNAME.test(h.name || ""));
+const hasPrev = HIST.length > 0;
+if (VIEW) { $("oldver").hidden = false; $("oldver").innerHTML = `Siz eski versiyani (${esc(V ? V.name : VIEW)}${V && V.date ? ", " + fdate(V.date) : ""}) ko'ryapsiz. <a href="./">Eng so'nggi natijalarga o'tish</a>`; }
+const mvOf = m => {
+  if (!hasPrev || !("prev" in m)) return null;
+  if (m.prev == null) return {k:"nw", t:"yangi", sr:"reytingga yangi qo'shildi"};
+  const r = rankOf(m.id); if (r == null || m.prev.rank == null) return null;
+  const d = m.prev.rank - r;
+  return d > 0 ? {k:"up", t:"▲"+d, sr:`${d} o'ringa ko'tarildi`} : d < 0 ? {k:"dn", t:"▼"+(-d), sr:`${-d} o'ringa tushdi`} : null;
+};
+let rankOf = () => null;
+$("gen").innerHTML = fdate(D.generated);
+if (D.judge) $("judge").textContent = D.judge;
+
+const st = {cat:"all", type:"all", q:"", sort:"score", dir:-1, open:null};
+const val = m => st.cat==="all" ? m.avg : m.s[CATS.findIndex(c=>c.k===st.cat)];
+const ranked = () => M.filter(m=>val(m)!=null).sort((a,b)=>val(b)-val(a));
+
+$("seg-cat").innerHTML = [{k:"all",n:"Umumiy"},...CATS].map(c=>`<button type="button" data-cat="${esc(c.k)}" aria-pressed="${c.k===st.cat}">${esc(c.n)}</button>`).join("");
+$("seg-type").innerHTML = [["all","Hammasi"],["o","Ochiq"],["y","Yopiq"]].map(([k,n])=>`<button type="button" data-type="${k}" aria-pressed="${k===st.type}">${n}</button>`).join("");
+
+function head(){
+  const cols = [["rank","#","l"],["name","Model","l"],["score",st.cat==="all"?"Umumiy ball":CATS.find(c=>c.k===st.cat).n,""]]
+    .concat(st.cat==="all" ? CATS.map((c,i)=>["c"+i,c.n,"c-cat"]) : [["price","Narx, $/1M","c-cat"]]);
+  $("lb-head").innerHTML = cols.map(([k,n,c])=>{
+    const sorted = st.sort===k ? ` aria-sort="${st.dir<0?"descending":"ascending"}"` : "";
+    const lab = k==="rank" ? n : `<button type="button" data-sort="${k}">${esc(n)}</button>`;
+    return `<th class="${c}"${sorted} scope="col">${lab}</th>`;
+  }).join("");
+}
+
+function rows(){
+  const list = M.filter(m => (st.type==="all"||m.t===st.type) && (m.n+" "+m.p).toLowerCase().includes(st.q));
+  const rankMap = new Map(ranked().map((m,i)=>[m.id,i+1]));
+  if (st.cat==="all") rankOf = id => rankMap.get(id);
+  const key = {score:val, name:m=>m.n, price:m=>m.price};
+  CATS.forEach((c,i)=>key["c"+i]=m=>m.s[i]);
+  const f = key[st.sort]||val;
+  list.sort((a,b)=>{const x=f(a),y=f(b); if(x==null) return 1; if(y==null) return -1; return (x>y?1:x<y?-1:0)*st.dir;});
+  const best = CATS.map((c,i)=>Math.max(...M.map(m=>m.s[i] ?? -1)));
+  const span = 3 + (st.cat==="all" ? CATS.length : 1);
+  if(!list.length){ $("lb-body").innerHTML = `<tr><td class="l" colspan="${span}">Hech narsa topilmadi.</td></tr>`; return; }
+  $("lb-body").innerHTML = list.map(m=>{
+    const r = rankMap.get(m.id), v = val(m), ci = (m.ci ?? 0)*(st.cat==="all"?1:1.8);
+    const extra = st.cat==="all"
+      ? m.s.map((x,i)=>`<td class="c-cat cat${x!=null&&x===best[i]?" best":""}">${x==null?"—":esc(x)}</td>`).join("")
+      : `<td class="c-cat">${m.price==null?"—":`${esc(m.pin)} / ${esc(m.pout)}`}</td>`;
+    const bar = v==null ? '<span class="note">bajarilmagan</span>'
+      : `<div class="meter" style="flex:1"><i style="width:${v}%"></i><s style="left:${v-ci}%;width:${2*ci}%"></s></div><span class="score">${fmt(v)}</span>`;
+    const row = `<tr class="${r===1?"r1":""}" data-id="${esc(m.id)}" tabindex="0" aria-expanded="${st.open===m.id}">
+      <td class="rank">${r ?? "—"}${(()=>{ const mv = st.cat==="all" ? mvOf(m) : null; return mv ? `<span class="mv ${mv.k}" aria-hidden="true">${mv.t}</span><span class="sr">, ${mv.sr}</span>` : ""; })()}</td>
+      <td class="l"><span class="mname">${esc(m.n)}</span>${tag(m.t)}<span class="mprov">${esc(m.p)}</span></td>
+      <td><div style="display:flex;align-items:center;gap:10px;justify-content:flex-end">${bar}</div></td>
+      ${extra}</tr>`;
+    return row + (st.open===m.id ? detail(m, span, r) : "");
+  }).join("");
+}
+
+function detail(m, span, r){
+  const bars = CATS.map((c,i)=>`<div class="hrow"><span>${esc(c.n)}</span><div class="meter"><i style="width:${m.s[i]??0}%"></i></div><b>${m.s[i]==null?"—":esc(m.s[i])}</b></div>`).join("");
+  const order = CATS.map((c,i)=>[c.n,m.s[i]]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);
+  const pv = !hasPrev || !("prev" in m) ? "" : m.prev == null
+    ? `<p><b>Yangi:</b> model reytingga ${esc(V ? V.name : "shu")} versiyada qo'shildi.</p>`
+    : m.prev.rank == null ? `<p><b>Oldingi versiyada (${esc(HIST[0].name)}):</b> umumiy ball hisoblanmagan (ba'zi ko'nikmalar bajarilmagan).</p>`
+    : `<p><b>Oldingi versiyada (${esc(HIST[0].name)}):</b> ${m.prev.rank}-o'rin, ${fmt(m.prev.avg)} ball${m.avg!=null && m.prev.avg!=null ? ` (${m.avg-m.prev.avg>=0?"+":"−"}${fmt(Math.abs(m.avg-m.prev.avg))})` : ""}.</p>`;
+  const price = m.price==null ? "" : `<p><b>Narx:</b> $${esc(m.pin)} kirish, $${esc(m.pout)} chiqish (1M token uchun).</p>`;
+  return `<tr class="detail"><td colspan="${span}"><div class="dgrid">
+    <div><h3>${esc(m.n)}${r?` · ${r}-o'rin`:""}</h3>${bars}</div>
+    <div>${order.length?`<p><b>Eng kuchli:</b> ${esc(order[0][0].toLowerCase())} (${esc(order[0][1])}). <b>Eng zaif:</b> ${esc(order.at(-1)[0].toLowerCase())} (${esc(order.at(-1)[1])}).</p>`:""}
+    ${pv}${price}<p class="note">Model ID: <code>${esc(m.id)}</code><br><a href="#javoblar" data-ans-model="${esc(m.id)}">Bu modelning javoblarini ko'rish</a></p></div>
+  </div></td></tr>`;
+}
+
+function render(){
+  const rk = ranked(), bo = rk.find(m=>m.t==="o"), by = rk.find(m=>m.t==="y");
+  $("lead-title").textContent = !rk.length ? "Reyting" : (bo && by
+    ? `${rk[0].n} birinchi; eng yaxshi ochiq model ${bo.n} ${fmt(Math.abs(val(by)-val(bo)))} ball ${val(bo)>val(by)?"oldinda":"ortda"}`
+    : `${rk[0].n} birinchi o'rinda`);
+  $("lead-sub").textContent = st.cat==="all" ? "Umumiy ball: barcha ko'nikmalar bo'yicha o'rtacha." : `${CATS.find(c=>c.k===st.cat).d}.`;
+  document.querySelectorAll("[data-cat]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.cat===st.cat));
+  document.querySelectorAll("[data-type]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.type===st.type));
+  head(); rows();
+}
+
+// ---- Javoblar ----
+const SAMP = D.samples || [];
+const ans = {task: Object.keys(D.tasks||{})[0] || "", idx: 0, diff: false, model: ""};
+const byId = Object.fromEntries(M.map(m=>[m.id,m]));
+$("a-task").innerHTML = Object.entries(D.tasks||{}).filter(([t])=>SAMP.some(s=>s.task===t)).map(([t,n])=>`<option value="${esc(t)}">${esc(n)}</option>`).join("");
+ans.task = $("a-task").value;
+$("a-model").innerHTML = '<option value="">Barcha modellar</option>' + M.map(m=>`<option value="${esc(m.id)}">${esc(m.n)}</option>`).join("");
+const pool = () => SAMP.filter(s => s.task===ans.task && (!ans.diff || new Set(Object.values(s.answers).map(a=>a.s)).size>1));
+function renderAns(){
+  const list = pool();
+  if(!list.length){ $("a-body").innerHTML = '<p class="note">Bu tanlov bo\'yicha savol yo\'q.</p>'; $("a-pos").textContent = "0 / 0"; return; }
+  ans.idx = (ans.idx + list.length) % list.length;
+  const s = list[ans.idx], isOpen = s.task.startsWith("uz_open"), isMcq = s.choices && s.choices.length;
+  $("a-pos").textContent = `${ans.idx+1} / ${list.length}`;
+  const ids = Object.keys(s.answers).filter(id => !ans.model || id===ans.model)
+    .sort((a,b)=>(s.answers[b].s??-1)-(s.answers[a].s??-1) || (byId[b]?.avg??0)-(byId[a]?.avg??0));
+  const nOk = Object.values(s.answers).filter(a=>a.s===1).length, nAll = Object.keys(s.answers).length;
+  const verdict = v => v==null ? ["na","baholanmagan"] : v>=1 ? ["ok","to'g'ri"] : v>0 ? ["part","qisman"] : ["bad","noto'g'ri"];
+  const choiceTxt = a => { const m = /ANSWER\s*:\s*\(?([A-Z])/i.exec(a); if(!m || !isMcq) return ""; const i = m[1].toUpperCase().charCodeAt(0)-65; return s.choices[i] ? ` — ${s.choices[i]}` : ""; };
+  $("a-body").innerHTML = `<div class="qcard">
+      <div class="note">${esc(D.tasks[s.task]||s.task)}${s.category?` · ${esc(s.category)}`:""} · ${nOk} / ${nAll} model to'g'ri javob berdi</div>
+      <p class="qtext">${esc(s.input)}</p>
+      ${isMcq ? `<ol class="choices">${s.choices.map((c,i)=>`<li class="${String.fromCharCode(65+i)===s.target?"right":""}"><b>${String.fromCharCode(65+i)}</b> ${esc(c)}</li>`).join("")}</ol>` : ""}
+      <p class="tgt"><b>${isOpen?"Baholash mezoni":"To'g'ri javob"}:</b> ${esc(s.target)}</p>
+    </div>
+    <div class="agrid">${ids.map(id=>{ const a = s.answers[id], [cls,lab] = verdict(a.s), m = byId[id];
+      return `<article class="ans ${cls}"><header><b>${esc(m?m.n:id)}</b>${m?tag(m.t):""}<span class="vd">${lab}</span></header>
+        <p>${esc(a.a || "(bo'sh javob)")}${esc(choiceTxt(a.a))}</p>
+        ${a.e ? `<details><summary>Hakam izohi</summary><p class="note">${esc(a.e)}</p></details>` : ""}
+      </article>`; }).join("")}</div>`;
+}
+$("a-task").addEventListener("change", e=>{ ans.task=e.target.value; ans.idx=0; renderAns(); });
+$("a-model").addEventListener("change", e=>{ ans.model=e.target.value; renderAns(); });
+$("a-diff").addEventListener("change", e=>{ ans.diff=e.target.checked; ans.idx=0; renderAns(); });
+$("a-prev").addEventListener("click", ()=>{ ans.idx--; renderAns(); });
+$("a-next").addEventListener("click", ()=>{ ans.idx++; renderAns(); });
+$("javoblar").addEventListener("keydown", e=>{ if(e.target.matches("select,input")) return; if(e.key==="ArrowLeft"){ans.idx--;renderAns();} if(e.key==="ArrowRight"){ans.idx++;renderAns();} });
+
+document.addEventListener("click", e=>{
+  const am = e.target.closest("[data-ans-model]"); if(am){ ans.model = am.dataset.ansModel; $("a-model").value = ans.model; renderAns(); return; }
+  const c = e.target.closest("[data-cat]"); if(c){ st.cat=c.dataset.cat; if(!["name","price"].includes(st.sort)) {st.sort="score";st.dir=-1;} render(); return; }
+  const t = e.target.closest("[data-type]"); if(t){ st.type=t.dataset.type; render(); return; }
+  const s = e.target.closest("[data-sort]"); if(s){ const k=s.dataset.sort; st.dir = st.sort===k ? -st.dir : (k==="name"||k==="price"?1:-1); st.sort=k; render(); return; }
+  const r = e.target.closest("tbody tr[data-id]"); if(r){ st.open = st.open===r.dataset.id ? null : r.dataset.id; rows(); }
+});
+$("lb-body").addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ") && e.target.dataset.id){ e.preventDefault(); e.target.click(); } });
+$("q").addEventListener("input", e=>{ st.q=e.target.value.trim().toLowerCase(); rows(); });
+
+// ---- Heatmap ----
+const hs = M.filter(m=>m.avg!=null).sort((a,b)=>b.avg-a.avg);
+$("heat").style.gridTemplateColumns = `minmax(6.5em,1.8fr) repeat(${CATS.length},minmax(0,1fr))`;
+$("heat").innerHTML = '<div class="hh"></div>' + CATS.map(c=>`<div class="hh" title="${esc(c.d)}">${esc(c.sh)}</div>`).join("") +
+  hs.map(m=>`<div class="hm" title="${esc(m.n)}">${esc(m.n)}</div>` + m.s.map(x=>{
+    const k = Math.max(0,Math.min(1,(x-40)/55));
+    return `<div style="background:color-mix(in srgb,var(--tur) ${Math.round(8+k*80)}%,var(--bg));color:${k>.55?"#fff":"var(--ink)"}">${esc(x)}</div>`;
+  }).join("")).join("");
+
+// ---- Ochiq va yopiq ----
+const gaps = CATS.map((c,i)=>{
+  const o = Math.max(...M.filter(m=>m.t==="o"&&m.s[i]!=null).map(m=>m.s[i])), y = Math.max(...M.filter(m=>m.t==="y"&&m.s[i]!=null).map(m=>m.s[i]));
+  return {c, o, y, g:+(y-o).toFixed(1)};
+}).filter(r=>isFinite(r.o)&&isFinite(r.y));
+if (gaps.length){
+  const worst = [...gaps].sort((a,b)=>b.g-a.g)[0];
+  $("gap-title").textContent = worst.g>0 ? `Ochiq modellar eng ko'p ${worst.c.n.toLowerCase()}da ortda: ${worst.g} ball` : "Ochiq modellar yopiqlardan ortda emas";
+  const sx = v => Math.max(0,(v-40)/60*100);
+  $("gap").innerHTML = gaps.map(r=>{ const lo=Math.min(r.o,r.y), hi=Math.max(r.o,r.y);
+    return `<div class="dlabel"><span>${esc(r.c.n)}</span><span class="note">${r.o} → ${r.y} (${r.g>0?"−":"+"}${Math.abs(r.g)})</span></div>
+    <div class="db"><div class="ln" style="left:${sx(lo)}%;width:${sx(hi)-sx(lo)}%"></div>
+    <div class="dot" style="left:${sx(r.o)}%;background:var(--tur)"></div><div class="dot" style="left:${sx(r.y)}%;background:var(--lap)"></div></div>`; }).join("") +
+    '<div class="dlabel note"><span>40</span><span>70</span><span>100</span></div>';
+}
+
+// ---- Turkiy tillar ----
+const LANGS = D.langs || [], TK = M.filter(m=>m.tk && m.tk.uz!=null && Object.keys(m.tk).length>1);
+if (!TK.length) { $("turkiy").hidden = true; document.querySelector('nav a[href="#turkiy"]')?.remove(); }
+else {
+  const lavg = LANGS.map(l=>{ const v = TK.map(m=>m.tk[l.k]).filter(x=>x!=null); return {...l, v: v.length ? v.reduce((a,b)=>a+b,0)/v.length : null}; })
+    .filter(l=>l.v!=null).sort((a,b)=>b.v-a.v);
+  const uzPos = lavg.findIndex(l=>l.k==="uz")+1;
+  $("tk-title").textContent = `O'zbek tili ${lavg.length} turkiy til orasida o'rtacha ${uzPos}-o'rinda`;
+  $("tk-avg").innerHTML = lavg.map(l=>`<div class="lang${l.k==="uz"?" uz":""}"><span>${esc(l.n)}</span><div class="meter"><i style="width:${l.v}%"></i></div><span style="text-align:right">${fmt(l.v)}</span></div>`).join("");
+  const tx = v => Math.max(0, Math.min(100, (v-40)/60*100));
+  $("tk-strips").innerHTML = [...TK].sort((a,b)=>(b.avg??0)-(a.avg??0)).map(m=>{
+    const vals = LANGS.filter(l=>m.tk[l.k]!=null).map(l=>[l, m.tk[l.k]]).sort((a,b)=>b[1]-a[1]);
+    const rank = vals.findIndex(([l])=>l.k==="uz")+1, top = vals[0], u = m.tk.uz;
+    const dots = vals.filter(([l])=>l.k!=="uz").map(([l,v])=>`<b style="left:${tx(v)}%" title="${esc(l.n)}: ${esc(v)}"></b>`).join("");
+    const near = Math.abs(tx(top[1])-tx(u)) < 9;
+    const lab = (top[0].k!=="uz" && !near ? `<em style="left:${tx(top[1])}%">${esc(top[0].k)}</em>` : "") + `<em class="u" style="left:${tx(u)}%">uz ${esc(u)}</em>`;
+    return `<div class="strip"><span class="mname" style="font-size:14px">${esc(m.n)}</span><div class="trk">${dots}<b class="u" style="left:${tx(u)}%" title="O'zbek: ${esc(u)}"></b>${lab}</div><span style="text-align:right"><b>${rank}</b>/${vals.length}</span></div>`;
+  }).join("");
+}
+
+// ---- Narx va sifat ----
+const PM = M.filter(m=>m.price!=null && m.avg!=null);
+const svg = document.querySelector("#scatter svg");
+if (PM.length < 2) { $("narx").hidden = true; }
+else {
+  const leader = [...PM].sort((a,b)=>b.avg-a.avg)[0];
+  const cheap = PM.filter(m=>leader.avg-m.avg<=20).sort((a,b)=>a.price-b.price)[0];
+  $("sc-title").textContent = cheap===leader ? `${leader.n} ham eng kuchli, ham shu darajadagilar ichida eng arzon`
+    : `${cheap.n} yetakchidan ${fmt(leader.avg-cheap.avg)} ball past, lekin ${Math.round(leader.price/cheap.price)} marta arzon`;
+  const lo = Math.floor((Math.min(...PM.map(m=>m.avg))-5)/10)*10, hi = Math.min(100, Math.ceil((Math.max(...PM.map(m=>m.avg))+3)/5)*5);
+  const draw = ()=>{
+    const W = svg.clientWidth, H = svg.clientHeight, L = 44, R = 20, T = 20, B = 40, nar = W < 520;
+    const lx = Math.log10, x0 = lx(0.1), x1 = lx(Math.max(10, ...PM.map(m=>m.price))*1.1);
+    const X = p => L + (lx(Math.max(p,0.1))-x0)/(x1-x0)*(W-L-R);
+    const Y = v => T + (hi-v)/(hi-lo)*(H-T-B);
+    let g = "";
+    for(let v=lo; v<=hi; v+=10){ g += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`; }
+    [0.1,0.3,1,3,10,30].filter(p=>X(p)<=W-R+1).filter((p,i)=>!nar||i%2===0).forEach(p=>{ g += `<text x="${X(p)}" y="${H-B+22}" text-anchor="middle">$${p}</text>`; });
+    const placed = PM.map(m=>({x0:X(m.price)-9, x1:X(m.price)+9, y:Y(m.avg)+4}));
+    [...PM].sort((a,b)=>b.avg-a.avg).forEach(m=>{
+      const cx = X(m.price), cy = Y(m.avg), right = cx < W*0.7;
+      const name = nar ? m.n.split(" ").slice(0,2).join(" ") : m.n;
+      const tw = name.length*7.2, x0 = right ? cx+12 : cx-12-tw;
+      let ly = cy+4, moved = true;
+      while(moved){ moved = false; for(const q of placed){ if(Math.abs(q.y-ly)<15 && x0<q.x1 && x0+tw>q.x0){ ly = q.y+15; moved = true; } } }
+      placed.push({x0, x1:x0+tw, y:ly});
+      g += `<circle cx="${cx}" cy="${cy}" r="${m===cheap?9:7}" fill="${m.t==="o"?"var(--tur)":"var(--lap)"}" stroke="${m===cheap?"var(--saf)":"var(--bg)"}" stroke-width="3"><title>${esc(m.n)}: ${fmt(m.avg)} ball, $${m.price.toFixed(2)}</title></circle>`;
+      if(Math.abs(ly-cy-4)>2) g += `<line x1="${right?cx+7:cx-7}" y1="${cy}" x2="${right?cx+11:cx-11}" y2="${ly-4}" stroke="var(--mut)"/>`;
+      g += `<text x="${right?cx+12:cx-12}" y="${ly}" text-anchor="${right?"start":"end"}">${esc(name)}</text>`;
+    });
+    svg.innerHTML = g;
+  };
+  const ro = new ResizeObserver(draw); ro.observe(svg);
+}
+
+$("ds").innerHTML = DS.map(d=>`<tr><td class="l"><b>${esc(d[0])}</b></td><td class="l c-cat">${esc(d[1])}</td><td>${num(d[2])}</td><td class="l">${esc(d[3])}</td></tr>`).join("");
+$("f-models").textContent = M.length;
+$("f-q").textContent = num(DS.reduce((a,d)=>a+d[2],0));
+// ---- Versiya ----
+if (V) {
+  rankOf = id => new Map(M.filter(m=>m.avg!=null).sort((a,b)=>b.avg-a.avg).map((m,i)=>[m.id,i+1])).get(id);
+  const mvs = M.map(mvOf).filter(Boolean), nNew = mvs.filter(x=>x.k==="nw").length, nMove = mvs.length - nNew;
+  const sum = hasPrev ? [nNew ? `${nNew} ta yangi model` : "", nMove ? `${nMove} ta model o'rnini o'zgartirdi` : "o'rinlar o'zgarmadi"].filter(Boolean).join(" · ") : "";
+  $("whatsnew").innerHTML = `<span class="vpill">${esc(V.name)}</span><b>${fdate(V.date)}</b>${V.note ? `<span>${esc(V.note)}</span>` : ""}${sum ? `<span class="note">${esc(sum)}</span>` : ""}${HIST.length ? `<a href="#versiyalar">Oldingi versiyalar</a>` : ""}`;
+  $("whatsnew").hidden = false;
+}
+const histRows = (VIEW ? [`<li><div><b>Eng so'nggi versiya</b></div><div class="note">Hozirgi reyting</div><a href="./">Ko'rish</a></li>`] : [])
+  .concat(V ? [`<li><div><span class="vpill">${esc(V.name)}</span></div><div><b>${fdate(V.date)}</b> · ${M.length} model${V.note ? `<br><span class="note">${esc(V.note)}</span>` : ""}</div><span class="now">${VIEW ? "ochiq turibdi" : "hozirgi"}</span></li>`] : [])
+  .concat(HIST.map(h => `<li><div><span class="vpill" style="background:var(--mut)">${esc(h.name)}</span></div><div><b>${fdate(h.date)}</b> · ${esc(h.models)} model${h.leader ? ` · 1-o'rin: ${esc(h.leader)}` : ""}${h.note ? `<br><span class="note">${esc(h.note)}</span>` : ""}</div><a href="?v=${encodeURIComponent(h.name)}">Ko'rish</a></li>`));
+if (histRows.length > 1 || HIST.length) $("hist").innerHTML = histRows.join("");
+else { $("versiyalar").hidden = true; $("foot-ver").hidden = true; }
+
+render(); renderAns();
+}
+
+fetch(VIEW ? `versions/${encodeURIComponent(VIEW)}.json` : "data.json").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); })
+  .then(boot)
+  .catch(err => { $("lead-title").textContent = "Natijalar yuklanmadi"; $("lead-sub").textContent = "data.json o'qilmadi (" + err.message + "). scripts/export_site.py bilan yarating."; });
+}
+</script>
+</body>
+</html>

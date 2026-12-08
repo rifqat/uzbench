@@ -1,0 +1,16 @@
+# Baholanadigan modellar — hammasi OpenRouter orqali (OPENROUTER_API_KEY kerak).
+# Format: openrouter/<provayder>/<model>   (ID'lar: https://openrouter.ai/models)
+# '#' bilan boshlangan qatorlar o'tkazib yuboriladi.
+
+# --- Open-weight (ochiq) modellar ---
+openrouter/qwen/qwen4-35b-a3b
+openrouter/deepseek/deepseek-v4.1-flash
+openrouter/z-ai/glm-5.4
+openrouter/moonshotai/kimi-k3.1-pro
+openrouter/mistralai/mistral-large-4-0
+
+# --- Yopiq (pulli) modellar ---
+openrouter/anthropic/claude-sonnet-5.5
+openrouter/openai/gpt-6.1-sol
+openrouter/google/gemini-4-hydrogen
+openrouter/x-ai/grok-4.7

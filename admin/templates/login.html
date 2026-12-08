@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kirish · uzbench admin</title>
+<link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+<div class="login">
+  <div class="art">
+    <svg class="girih" aria-hidden="true"><defs><pattern id="gl" width="72" height="72" patternUnits="userSpaceOnUse"><g transform="translate(36 36)" fill="none" stroke="#3cc6d6" stroke-width="1.4" opacity=".25"><rect x="-17" y="-17" width="34" height="34"/><rect x="-17" y="-17" width="34" height="34" transform="rotate(45)"/><circle r="6"/><path d="M-36 0H-24M24 0H36M0-36V-24M0 24V36"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#gl)"/></svg>
+    <div class="brand" style="padding:0;font-size:22px">
+      <svg width="30" height="30" viewBox="-13 -13 26 26" aria-hidden="true"><rect x="-8" y="-8" width="16" height="16" fill="#10a3b5"/><rect x="-8" y="-8" width="16" height="16" fill="#0b2a52" transform="rotate(45)" opacity=".9"/><circle r="3.2" fill="#e8a427"/></svg>uzbench
+    </div>
+    <div>
+      <h1>Boshqaruv paneli</h1>
+      <p>Modellarni qo'shing, baholashni ishga tushiring va natijani ommaviy reytingga bir tugma bilan e'lon qiling.</p>
+    </div>
+    <div></div>
+  </div>
+  <div class="form">
+    <form method="post" action="/login">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div>
+        <h2 style="font:700 28px var(--head);margin:0">Kirish</h2>
+        <p class="sub">Faqat administrator uchun.</p>
+      </div>
+      {% if error %}<div class="flash bad" role="alert">{{ error }}</div>{% endif %}
+      {% if no_password %}<div class="flash info">Parol hali o'rnatilmagan. Serverda bajaring: <code>.venv/bin/python -m admin set-password</code></div>{% endif %}
+      <label class="f">Login<input type="text" name="username" value="admin" autocomplete="username" required></label>
+      <label class="f">Parol<input type="password" name="password" autocomplete="current-password" required autofocus></label>
+      <button class="btn pri big" type="submit">Kirish</button>
+      <div class="hint">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#123f7a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span>Panel faqat server ichida ishlaydi (SSH tunnel yoki Tailscale). 5 marta noto'g'ri parol kiritilsa, kirish 15 daqiqaga bloklanadi. Sessiya 8 soat davom etadi.</span>
+      </div>
+    </form>
+  </div>
+</div>
+</body>
+</html>

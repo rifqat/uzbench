@@ -1,0 +1,8 @@
+{"id": "qa-001", "category": "geografiya", "source": "handmade", "input": "O'zbekistonda nechta viloyat bor? Faqat sonni yozing.", "target": ["12", "o'n ikki", "o'n ikkita"]}
+{"id": "qa-002", "category": "matematika", "source": "handmade", "input": "Bir do'konda olma kilosi 15 000 so'm. 4 kilo olma necha so'm turadi? Faqat sonni yozing.", "target": ["60000", "60 ming", "oltmish ming"]}
+{"id": "qa-003", "category": "til", "source": "handmade", "input": "\"Katta\" so'zining antonimini yozing.", "target": ["kichik", "kichkina"]}
+{"id": "qa-004", "category": "til", "source": "handmade", "input": "\"Kitob\" so'zining ko'plik shaklini yozing.", "target": ["kitoblar"]}
+{"id": "qa-005", "category": "adabiyot", "source": "handmade", "input": "\"Xamsa\" asarini yozgan buyuk o'zbek shoiri kim?", "target": ["Alisher Navoiy", "Navoiy", "Navoi"]}
+{"id": "qa-006", "category": "geografiya", "source": "handmade", "input": "O'zbekistonning eng baland cho'qqisi qanday nomlanadi?", "target": ["Hazrati Sulton", "Hazrat Sulton", "Xazrati Sulton", "Xazrat Sulton", "Hazrati Sultan", "Hazrat Sultan", "Xazrati Sultan", "Xazrat Sultan"]}
+{"id": "qa-007", "category": "mantiq", "source": "handmade", "input": "Bugun seshanba. Uch kundan keyin haftaning qaysi kuni bo'ladi?", "target": ["juma"]}
+{"id": "qa-008", "category": "madaniyat", "source": "handmade", "input": "Navro'z bayrami har yili qaysi sanada nishonlanadi? Sanani \"kun oy\" ko'rinishida yozing.", "target": ["21 mart", "21 martda", "mart oyining 21"]}

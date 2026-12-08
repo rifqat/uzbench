@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Bosh sahifa{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>Bosh sahifa</h1>
+    <p class="sub">{% if progress %}Baholash ishlayapti: {{ progress.done }} / {{ progress.expected }} topshiriq tugadi.{% else %}Hozir baholash ishlamayapti.{% endif %}
+      {% if site and site.version and not site.demo %}Saytda {{ site.version.name }} ({{ site.version.date }}).{% elif site and site.demo %}Saytda hali namuna ma'lumotlar.{% endif %}</p>
+  </div>
+  <a class="btn" href="/results">Saytni yangilash</a>
+  <a class="btn pri" href="/runs/new"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>Yangi baholash</a>
+</div>
+
+{% if not key %}
+<div class="flash info">Boshlash uchun <a href="/settings">Sozlamalarda</a> OpenRouter kalitini kiriting. Alohida, limitli kalit ochish tavsiya etiladi.</div>
+{% endif %}
+
+<div class="stats">
+  <div class="card stat"><div class="k">OpenRouter balansi</div>
+    <div class="v">{% if key and key.ok and key.credits is not none %}{{ key.credits|money }}{% elif key and key.ok and key.remaining is not none %}{{ key.remaining|money }}{% else %}—{% endif %}</div>
+    <div class="note">{% if key and key.ok and key.credits is none and key.remaining is not none %}kalit limitidan qolgani{% elif key and key.ok %}hisobdagi qoldiq{% else %}kalit ulanmagan{% endif %}</div></div>
+  <div class="card stat"><div class="k">Shu oydagi xarajat</div><div class="v">{{ month|money }}</div>
+    <div class="meter" style="margin-top:10px"><i style="width:{{ [100, 100 * month / st.monthly_limit]|min }}%;background:var(--lap)"></i></div>
+    <div class="note" style="margin-top:6px">oylik limit {{ st.monthly_limit|money }} ning {{ (100 * month / st.monthly_limit)|round|int }}%</div></div>
+  <div class="card stat"><div class="k">Faol modellar</div><div class="v">{{ n_active }}</div>
+    <div class="note">{{ n_open }} ochiq · {{ n_active - n_open }} yopiq · hakam: {{ st.judge|short }}</div></div>
+  <div class="card stat"><div class="k">Saytdagi natija</div>
+    <div class="v">{% if site and site.version and not site.demo %}{{ site.version.name }}{% elif site and site.demo %}namuna{% else %}—{% endif %}</div>
+    <div class="note">{% if site %}{{ site.models|length }} model · {{ site.generated }}{% else %}hali e'lon qilinmagan{% endif %}</div></div>
+</div>
+
+<div class="row">
+  {% if progress %}
+  <section class="card wide">
+    <div class="sec-head"><span class="dot" style="background:#10a3b5"></span><h2>Hozir ishlayapti: {{ running.name }}</h2>
+      <span class="note" style="margin-left:auto">{{ running.started_at|fdate }} da boshlangan</span></div>
+    <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="big">{{ progress.pct }}%</span>
+      <span class="sub">{{ progress.done }} / {{ progress.expected }} topshiriq</span></div>
+    <div class="meter" style="margin:12px 0"><i style="width:{{ progress.pct }}%"></i></div>
+    <div class="mini">
+      <div><span>Sarflandi</span><b>{{ running.cost|money }}</b></div>
+      <div><span>Taxmin</span><b>{{ running.estimate|money }}</b></div>
+      <div><span>Byudjet chegarasi</span><b>{{ running.budget|money }}</b></div>
+    </div>
+    <p style="margin:12px 0 0"><a href="/runs/{{ running.id }}">Jarayonni batafsil ko'rish →</a></p>
+  </section>
+  {% endif %}
+  <section class="card">
+    <h2>Xarajat: oxirgi baholashlar</h2>
+    {% set mx = (spend|map(attribute='cost')|map('default', 0, true)|max) if spend else 0 %}
+    {% if spend %}
+    <div style="display:flex;flex-direction:column;gap:9px">
+      {% for r in spend %}
+      <div style="display:grid;grid-template-columns:6.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px">
+        <span class="note" style="font-size:14px">{{ r.started_at|fdate }}</span>
+        <div class="meter" style="height:14px"><i style="width:{{ (100 * (r.cost or 0) / mx) if mx else 0 }}%;background:{{ '#10a3b5' if r.status == 'running' else 'var(--lap)' }}"></i></div>
+        <b class="r">{{ r.cost|money }}</b>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="note">Hali panel orqali baholash qilinmagan.</p>{% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <div class="sec-head"><h2>So'nggi baholashlar</h2><a href="/results" style="margin-left:auto;font-weight:600">Hammasi</a></div>
+  {% if runs %}
+  <div class="scroll"><table>
+    <thead><tr><th>Sana</th><th>Nomi</th><th class="r">Modellar</th><th>To'plam</th><th class="r">Narx</th><th>Holat</th></tr></thead>
+    <tbody>
+    {% for r in runs %}
+      <tr>
+        <td>{{ r.started_at|fdate }}</td>
+        <td><a href="{{ '/runs/' ~ r.id if r.source == 'panel' else '/results?run=' ~ r.id }}"><b>{{ r.name }}</b></a>{% if r.source == 'cli' %} <span class="pill mut">buyruq qatori</span>{% endif %}{% if r.limit %} <span class="pill mut">sinov · {{ r.limit }}</span>{% endif %}</td>
+        <td class="r">{{ r.models|length or '—' }}</td>
+        <td>{{ (r.suite or '—')|replace(',', ' + ') }}</td>
+        <td class="r">{{ r.cost|money }}</td>
+        <td>{% set s = STATUS.get(r.status, (r.status, 'mut')) %}<span class="pill {{ s[1] }}">{{ s[0] }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="note">Hali baholash yo'q. <a href="/runs/new">Birinchisini boshlang</a>.</p>{% endif %}
+</section>
+{% endblock %}

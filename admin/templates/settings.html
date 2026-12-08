@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Sozlamalar{% endblock %}
+{% block content %}
+<h1>Sozlamalar</h1>
+
+<section class="card" style="display:flex;flex-direction:column;gap:14px">
+  <div class="sec-head" style="margin:0"><h2>OpenRouter API kalit</h2>
+    {% if info and info.ok %}<span class="pill ok">ishlayapti</span>{% elif info %}<span class="pill bad">{{ info.error }}</span>{% else %}<span class="pill mut">kiritilmagan</span>{% endif %}</div>
+  {% if masked %}
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+    <code class="keybox mono">{{ masked }}</code>
+    <form method="post" action="/settings/key/test" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn" type="submit">Tekshirish</button></form>
+    <form method="post" action="/settings/key/delete" class="inline" data-confirm="Kalit serverdan o'chirilsinmi?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn danger" type="submit">O'chirish</button></form>
+  </div>
+  {% endif %}
+  <form method="post" action="/settings/key" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="f" style="flex:1 1 300px">{{ 'Yangi kalit' if masked else 'Kalit' }}
+      <input type="password" name="key" placeholder="sk-or-v1-…" autocomplete="off" spellcheck="false" required class="mono"></label>
+    <button class="btn pri" type="submit">Tekshirib saqlash</button>
+  </form>
+  {% if info and info.ok %}
+  <div class="mini">
+    <div><span>Balans</span><b>{{ info.credits|money }}</b></div>
+    <div><span>Kalit sarfi</span><b>{{ info.usage|money }}</b></div>
+    <div><span>Kalit limiti (OpenRouter)</span><b>{{ info.limit|money if info.limit is not none else 'cheksiz' }}</b></div>
+  </div>
+  {% endif %}
+  <p class="note" style="margin:0;line-height:1.5">Kalit serverda shifrlangan holda saqlanadi. U brauzerga, loglarga yoki ommaviy saytga chiqmaydi, faqat baholash jarayoniga beriladi. Panelda faqat oxirgi 4 belgisi ko'rinadi. OpenRouter'da shu benchmark uchun <b>alohida kalit oching va unga limit qo'ying</b>: byudjet chegarasi kalitning umumiy sarfidan hisoblanadi.</p>
+</section>
+
+<div class="row">
+  <section class="card">
+    <h2>Limitlar va standartlar</h2>
+    <form method="post" action="/settings/general" style="display:flex;flex-direction:column;gap:14px">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="fields">
+        <label class="f">Oylik limit, $<input type="number" name="monthly_limit" value="{{ st.monthly_limit }}" min="1" step="1" required></label>
+        <label class="f">Bitta baholash uchun standart chegara, $<input type="number" name="run_budget" value="{{ st.run_budget }}" min="0.01" step="0.01" required></label>
+      </div>
+      <div class="fields">
+        <label class="f">Bir vaqtdagi so'rovlar<input type="number" name="max_conn" value="{{ st.max_conn }}" min="1" max="128" required></label>
+        <label class="f">Standart hakam model<input type="text" name="judge" value="{{ st.judge }}" required spellcheck="false"></label>
+      </div>
+      <label class="f">Inspect View manzili<input type="text" name="inspect_view_url" value="{{ st.inspect_view_url }}" spellcheck="false">
+        <span class="note" style="font-weight:400">Serverda: <code>.venv/bin/inspect view --log-dir logs --port 7575</code>; tunnelga <code>-L 7575:127.0.0.1:7575</code> qo'shing.</span></label>
+      <div><button class="btn blue" type="submit">Saqlash</button></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Ommaviy sayt: GitHub Pages</h2>
+    <form method="post" action="/settings/pages" style="display:flex;flex-direction:column;gap:14px">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="fields">
+        <label class="f" style="flex:2 1 260px">Repo (SSH)<input type="text" name="pages_repo" value="{{ st.pages_repo }}" placeholder="git@github.com:foydalanuvchi/uzbench.git" spellcheck="false"></label>
+        <label class="f" style="flex:1 1 120px">Branch<input type="text" name="pages_branch" value="{{ st.pages_branch }}" spellcheck="false"></label>
+      </div>
+      <div><button class="btn blue" type="submit">Saqlash</button></div>
+    </form>
+    <div style="margin-top:16px;display:flex;flex-direction:column;gap:10px">
+      <b style="font-size:15px">Deploy kalit</b>
+      {% if deploy_pub %}
+      <label class="f" style="font-weight:400">Buni GitHub'da repo → Settings → Deploy keys → Add deploy key ga qo'ying va <b>Allow write access</b> belgisini yoqing:
+        <textarea class="pub" readonly>{{ deploy_pub }}</textarea></label>
+      {% else %}
+      <p class="note" style="margin:0">Panel faqat shu repoga yoza oladigan alohida SSH kalit bilan push qiladi: shaxsiy kalitingiz kerak emas.</p>
+      <form method="post" action="/settings/deploy-key"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn" type="submit">Deploy kalit yaratish</button></form>
+      {% endif %}
+      <p class="note" style="margin:0">Keyin GitHub'da repo → Settings → Pages → Source: <b>Deploy from a branch</b>, branch: <b>{{ st.pages_branch }}</b>.</p>
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Parolni almashtirish</h2>
+  <form method="post" action="/settings/password" class="fields" style="align-items:flex-end">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="f">Joriy parol<input type="password" name="old" autocomplete="current-password" required></label>
+    <label class="f">Yangi parol (kamida 12 belgi)<input type="password" name="new" autocomplete="new-password" minlength="12" required></label>
+    <label class="f">Yangi parol, yana<input type="password" name="new2" autocomplete="new-password" minlength="12" required></label>
+    <div style="flex:0 0 auto"><button class="btn blue" type="submit">Almashtirish</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Keyingi bosqichda</h2>
+  <p class="note" style="margin:0 0 12px">Inspect AI'ning qolgan imkoniyatlari. Hozircha ular buyruq qatori va Inspect View orqali ishlaydi.</p>
+  <div class="later">
+    <div><b>Savollar muharriri</b><br><span class="note">Savol qo'shish, tahrirlash, CSV yuklash.</span></div>
+    <div><b>Hakamni tekshirish</b><br><span class="note">Odam bahosi bilan hakam bahosini solishtirish.</span></div>
+    <div><b>Jadval</b><br><span class="note">Har oy yoki yangi model chiqqanda avtomatik baholash.</span></div>
+    <div><b>Ikkinchi admin</b><br><span class="note">Muharrir roli: baholaydi va e'lon qiladi, kalitni ko'rmaydi.</span></div>
+  </div>
+</section>
+{% endblock %}

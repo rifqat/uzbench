@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Natijalar va e'lon{% endblock %}
+{% block content %}
+<div>
+  <h1>Natijalar va e'lon</h1>
+  <p class="sub">Baholashni tanlang, saytdagi natija bilan solishtiring va ommaviy reytingga chiqaring.</p>
+</div>
+<div class="row">
+  <section class="card" style="flex:1 1 280px;padding:16px">
+    <h2 style="font-size:16px">Baholashlar</h2>
+    {% if runs %}
+    <div class="runlist">
+      {% for r in runs %}
+      <a href="/results?run={{ r.id|q }}" class="{{ 'on' if sel and r.id == sel.id }}"{% if sel and r.id == sel.id %} aria-current="true"{% endif %}>
+        <span>{{ r.name }}{% set s = STATUS.get(r.status, (r.status, 'mut')) %}<span class="pill {{ 'mut' if r.limit else s[1] }}" style="margin-left:auto">{{ 'sinov' if r.limit else s[0] }}</span></span>
+        <small>{{ r.started_at|fdate }}{% if r.models %} · {{ r.models|length }} model{% endif %}{% if r.cost %} · {{ r.cost|money }}{% endif %}{% if r.source == 'cli' %} · buyruq qatori{% endif %}</small>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}<p class="note">Tugagan baholash yo'q.</p>{% endif %}
+  </section>
+
+  <div class="wide" style="display:flex;flex-direction:column;gap:16px">
+    {% if sel %}
+    <section class="card" id="preview" data-run="{{ sel.id }}">
+      <div class="sec-head"><h2>Reyting: yangi va saytdagi</h2>
+        <button class="btn sm" type="button" id="preview-btn" style="margin-left:auto">Solishtirishni hisoblash</button></div>
+      <p class="note" id="preview-msg">Tanlangan baholash loglaridan reyting hisoblanadi va saytdagi bilan solishtiriladi. Katta baholashda bir necha daqiqa olishi mumkin.</p>
+      <div class="scroll"><table id="preview-table" hidden>
+        <thead><tr><th>#</th><th>Model</th><th style="width:34%">Yangi ball</th><th class="r">Saytda</th><th class="r">Farq</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <section class="card" id="checks-card" hidden>
+      <h2>E'lon qilishdan oldin tekshiruv</h2>
+      <ul class="checks" id="checks"></ul>
+    </section>
+
+    <section class="dark" style="display:flex;flex-direction:column;gap:14px">
+      {% if blocking %}
+      <div class="warnbox">{{ blocking }}.</div>
+      {% else %}
+      <div class="fields">
+        <label class="f">Versiya nomi<input type="text" id="pub-version" placeholder="avtomatik (keyingi raqam)" maxlength="40" pattern="[A-Za-z0-9._\-]+"></label>
+        <label class="f" style="flex:2 1 280px">O'zgarishlar izohi (saytda ko'rinadi)<input type="text" id="pub-note" maxlength="300" placeholder="masalan: GLM-5.4 reytingga qo'shildi"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="pub-confirm" style="accent-color:var(--saf)"> Natijalarni ko'rib chiqdim, ommaviy saytga chiqarishga roziman</label>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <button class="btn pri" type="button" id="pub-btn" disabled style="min-height:50px;padding:0 22px">Saytga e'lon qilish</button>
+        <span class="note" style="flex:1 1 240px">Saytga faqat ballar va namunaviy javoblar chiqadi: API kalit va server fayllari hech qachon chiqmaydi.
+          {% if st.pages_repo %}So'ng GitHub Pages'ga yuboriladi ({{ st.pages_branch }}).{% else %}GitHub Pages hali <a href="/settings" style="color:#8fe9f3">sozlanmagan</a>: faqat serverdagi site/ yangilanadi.{% endif %}</span>
+      </div>
+      <div id="pub-result" role="status"></div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <h2>Hozir saytda{% if site and site.version %}: {{ site.version.name }}{% endif %}{% if site and site.demo %} <span class="pill warn">namuna</span>{% endif %}</h2>
+      {% if site_board %}
+      <div class="scroll"><table>
+        <thead><tr><th>#</th><th>Model</th><th class="r">Ball</th></tr></thead>
+        <tbody>{% for r in site_board %}<tr><td><b>{{ r.rank or '—' }}</b></td><td>{{ r.n }} <span class="pill {{ 'open' if r.t == 'o' else 'closed' }}">{{ 'ochiq' if r.t == 'o' else 'yopiq' }}</span></td><td class="r">{{ '%.1f'|format(r.avg) if r.avg is not none else '—' }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<p class="note">Saytda hali natija yo'q.</p>{% endif %}
+      {% if st.published %}
+      <h2 style="margin-top:18px;font-size:16px">E'lonlar tarixi</h2>
+      <ul class="events">{% for p in st.published[:8] %}<li><time>{{ p.at|fdate }}</time><span><b>{{ p.version }}</b> · {{ p.run }}{% if not p.pushed %} · faqat serverda{% endif %}</span></li>{% endfor %}</ul>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

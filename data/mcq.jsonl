@@ -1,0 +1,8 @@
+{"id": "mcq-001", "category": "geografiya", "source": "handmade", "input": "O'zbekistonning poytaxti qaysi shahar?", "choices": ["Samarqand", "Toshkent", "Buxoro", "Namangan"], "target": "B"}
+{"id": "mcq-002", "category": "geografiya", "source": "handmade", "input": "Amudaryo tarixan qaysi dengizga quyilgan?", "choices": ["Kaspiy dengizi", "Qora dengiz", "Orol dengizi", "O'rta yer dengizi"], "target": "C"}
+{"id": "mcq-003", "category": "til", "source": "handmade", "input": "\"Kitoblarimizdan\" so'zidagi qo'shimchalar soni nechta?", "choices": ["2 ta", "3 ta", "4 ta", "1 ta"], "target": "B"}
+{"id": "mcq-004", "category": "til", "source": "handmade", "input": "Qaysi so'z sifat turkumiga kiradi?", "choices": ["yugurmoq", "chiroyli", "tez-tez", "men"], "target": "B"}
+{"id": "mcq-005", "category": "adabiyot", "source": "handmade", "input": "\"O'tkan kunlar\" romanining muallifi kim?", "choices": ["Abdulla Qodiriy", "Cho'lpon", "Abdulla Qahhor", "Oybek"], "target": "A"}
+{"id": "mcq-006", "category": "tarix", "source": "handmade", "input": "Amir Temur qaysi yilda tug'ilgan?", "choices": ["1336", "1370", "1405", "1220"], "target": "A"}
+{"id": "mcq-007", "category": "matematika", "source": "handmade", "input": "Agar 3x + 5 = 20 bo'lsa, x nechaga teng?", "choices": ["3", "4", "5", "6"], "target": "C"}
+{"id": "mcq-008", "category": "mantiq", "source": "handmade", "input": "Barcha mushuklar hayvon. Momiq — mushuk. Demak:", "choices": ["Momiq hayvon emas", "Momiq hayvon", "Barcha hayvonlar mushuk", "Hech narsa aytib bo'lmaydi"], "target": "B"}

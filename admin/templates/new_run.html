@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Yangi baholash{% endblock %}
+{% block content %}
+<div>
+  <h1>Yangi baholash</h1>
+  <p class="sub">Modellar va savollar to'plamini tanlang. Narx tanlovingizga qarab qayta hisoblanadi.</p>
+</div>
+{% if running %}<div class="flash info">Hozir boshqa baholash ishlayapti (<a href="/runs/{{ running.id }}">{{ running.name }}</a>). Yangisini u tugagandan keyin boshlash mumkin.</div>{% endif %}
+
+<form method="post" action="/runs" id="newrun" class="row">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="wide" style="display:flex;flex-direction:column;gap:16px">
+    <section class="card">
+      <div class="sec-head"><span class="step">1</span><h2>Modellar</h2><span class="note" id="nsel"></span>
+        <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn sm" data-sel="all">Hammasi</button>
+          <button type="button" class="btn sm" data-sel="open">Faqat ochiq</button>
+          <button type="button" class="btn sm" data-sel="none">Tozalash</button></span></div>
+      {% if models %}
+      <div class="pick">
+        {% for m in models %}
+        <label><input type="checkbox" name="models" value="{{ m.model }}" data-open="{{ 1 if m.open else 0 }}" checked>
+          <span><b>{{ m.short }}</b><br><small>{{ 'ochiq' if m.open else 'yopiq' }}{% if m.price %} · ${{ m.price[0] }} / ${{ m.price[1] }}{% elif not m.model.startswith('mockllm/') %} · narx noma'lum{% endif %}</small></span></label>
+        {% endfor %}
+      </div>
+      {% else %}<p class="note">Faol model yo'q. <a href="/models">Modellar</a> bo'limida qo'shing.</p>{% endif %}
+    </section>
+
+    <section class="card">
+      <div class="sec-head"><span class="step">2</span><h2>Savollar to'plami</h2></div>
+      <div class="pick suite">
+        {% for s in suites %}
+        <label><span style="display:flex;align-items:center;gap:8px;font-weight:700"><input type="checkbox" name="suites" value="{{ s.k }}" {{ 'checked' if s.k in ('core', 'ext') }}>{{ s.n }}</span>
+          <small>{{ s.d }}</small><b style="font-size:13px;margin-top:auto">{{ "{:,}".format(s.q).replace(",", " ") }} savol · {{ s.tasks }} topshiriq</b></label>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card" style="display:flex;flex-direction:column;gap:16px">
+      <div class="sec-head" style="margin:0"><span class="step">3</span><h2>Sozlamalar</h2></div>
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend style="font-size:14px;font-weight:600;margin-bottom:6px">Hajm</legend>
+        <div class="seg">
+          <label><input type="radio" name="limit" value="20">Sinov: 20 ta</label>
+          <label><input type="radio" name="limit" value="100">Sinov: 100 ta</label>
+          <label><input type="radio" name="limit" value="" checked>To'liq</label>
+        </div>
+        <p class="note" style="margin:6px 0 0">Sinovda har topshiriqdan tasodifiy savollar olinadi: arzon, lekin taxminiy. Saytga faqat to'liq baholash chiqadi. Yangi qo'shilgan modelni avval sinovdan o'tkazing.</p>
+      </fieldset>
+      <div class="fields">
+        <label class="f">Hakam model (erkin yozish uchun)
+          <input type="text" name="judge" value="{{ st.judge }}" list="judges" required spellcheck="false">
+          <datalist id="judges">{% for j in judges %}<option value="{{ j }}"></option>{% endfor %}</datalist></label>
+        <label class="f">Fikrlash darajasi (reasoning)
+          <select name="reasoning"><option value="">Provayder standarti</option><option value="low">Past: arzon va tez</option><option value="medium">O'rta</option><option value="high">Yuqori: qimmat</option></select></label>
+        <label class="f">Nomi (ixtiyoriy)<input type="text" name="name" maxlength="80" placeholder="masalan: Dekabr, to'liq"></label>
+      </div>
+    </section>
+  </div>
+
+  <aside class="dark" style="display:flex;flex-direction:column;gap:14px">
+    <h2 class="note" style="font-size:16px;margin:0">Taxminiy narx</h2>
+    <div class="big" id="est-total">—</div>
+    <div class="note" id="est-sub">hisoblanmoqda…</div>
+    <div class="brk" id="est-rows"></div>
+    <label class="f" style="border-top:1px solid rgba(255,255,255,.15);padding-top:12px">Byudjet chegarasi, $
+      <input type="number" name="budget" id="budget" value="{{ st.run_budget }}" min="0.01" step="0.01" required>
+      <span class="note" style="font-weight:400">Sarf shu summaga yetsa, baholash avtomatik to'xtaydi (OpenRouter hisobidan kuzatiladi).</span></label>
+    <div class="warnbox" id="est-warn" hidden></div>
+    <button class="btn pri big" type="submit" id="start"{% if running %} disabled{% endif %}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>Baholashni boshlash</button>
+    <p class="note" style="margin:0;line-height:1.5">Narx o'rtacha token sonidan hisoblanadi: <span id="est-cal">birinchi baholashda haqiqiy narx ancha farq qilishi mumkin, ayniqsa fikrlovchi modellarda</span>. Har baholashdan keyin taxmin aniqlashadi.</p>
+  </aside>
+</form>
+{% endblock %}

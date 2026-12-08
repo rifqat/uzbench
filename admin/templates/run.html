@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ rec.name }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <div class="note" style="font-size:14px"><a href="/">Bosh sahifa</a> / Jarayon</div>
+    <h1 style="margin-top:6px">{{ rec.name }} · {{ rec.started_at|fdate }}</h1>
+    <p class="sub">{{ rec.models|length }} model · {{ rec.suite|replace(',', ' + ') }}{% if rec.limit %} · sinov: har topshiriqdan {{ rec.limit }} ta{% endif %} · hakam {{ rec.judge|short }}{% if rec.reasoning %} · fikrlash: {{ rec.reasoning }}{% endif %}</p>
+  </div>
+  {% if rec.status == 'running' %}
+  <form method="post" action="/runs/{{ rec.id }}/stop" class="inline" data-confirm="Baholashni to'xtatasizmi? Tugallangan topshiriqlar saqlanadi, keyin davom ettirish mumkin.">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn danger" type="submit">To'xtatish</button></form>
+  {% elif rec.source == 'panel' and progress.done < progress.expected %}
+  <form method="post" action="/runs/{{ rec.id }}/resume" class="inline" style="display:flex;gap:8px;align-items:flex-end">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if rec.stop_reason == 'budget' %}<label class="f" style="width:9em">Qo'shimcha byudjet, $<input type="number" name="extra" min="0.01" step="0.01" value="5" required></label>{% endif %}
+    <button class="btn blue" type="submit"{% if running %} disabled title="Boshqa baholash ishlayapti"{% endif %}>Davom ettirish</button></form>
+  {% endif %}
+  {% if rec.status != 'running' %}<a class="btn" href="/results?run={{ rec.id }}">Natijalar</a>{% endif %}
+  {% if st.inspect_view_url %}<a class="btn blue" href="{{ st.inspect_view_url }}" target="_blank" rel="noopener noreferrer">Inspect View'da ochish</a>{% endif %}
+</div>
+
+<section class="dark" style="display:flex;flex-wrap:wrap;gap:20px 32px;align-items:center" id="run" data-id="{{ rec.id }}" data-status="{{ rec.status }}">
+  <div style="flex:2 1 320px;min-width:0">
+    <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="big" id="pct">{{ progress.pct }}%</span>
+      <span id="status">{% set s = STATUS.get(rec.status, (rec.status, 'mut')) %}{{ s[0] }}</span></div>
+    <div class="meter" style="height:12px;margin-top:14px"><i id="bar" style="width:{{ progress.pct }}%"></i></div>
+    <div class="note" style="margin-top:8px;font-size:14px" id="sub">{{ progress.done }} / {{ progress.expected }} topshiriq{% if progress.failed %} · {{ progress.failed }} ta xato{% endif %}</div>
+  </div>
+  <div class="mini" style="flex:1 1 280px">
+    <div><span>Sarflandi</span><b id="cost">{{ rec.cost|money }}</b></div>
+    <div><span>Byudjet</span><b>{{ rec.budget|money }}</b></div>
+    <div><span>Taxmin edi</span><b>{{ rec.estimate|money }}</b></div>
+    <div><span>Xato topshiriqlar</span><b id="failed">{{ progress.failed }}</b></div>
+  </div>
+</section>
+{% if rec.mock %}<div class="flash info">Bu mockllm sinov modeli bilan baholash: pul sarflanmaydi.</div>{% endif %}
+
+<div class="row">
+  <section class="card wide">
+    <h2>Modellar bo'yicha</h2>
+    <div class="legend" style="margin-bottom:12px"><span><i class="cells"><i class="success"></i></i>tugagan</span><span><i class="cells"><i class="started"></i></i>ishlayapti</span><span><i class="cells"><i></i></i>navbatda</span><span><i class="cells"><i class="error"></i></i>xato yoki to'xtatilgan</span></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Model</th><th>Topshiriqlar</th><th class="r">Bajarildi</th><th>Holat</th></tr></thead>
+      <tbody id="rows">
+      {% for r in progress.rows %}
+        <tr><td><b>{{ r.model|short }}</b></td>
+          <td><span class="cells">{% for c in r.cells %}<i class="{{ c.st }}" title="{{ c.label }}"></i>{% endfor %}</span></td>
+          <td class="r">{{ r.done }} / {{ r.total }}</td>
+          <td><span class="pill {{ {'done':'ok','run':'run','err':'bad','wait':'mut'}[r.state] }}">{{ {'done':'tugadi','run':'ishlayapti','err':'xato','wait':'navbatda'}[r.state] }}</span></td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  <section class="card">
+    <h2>Hodisalar</h2>
+    <ul class="events" id="events">
+      {% for e in progress.events %}<li><time>{{ e.t|fdate }}</time><span>{{ e.m }}</span></li>{% endfor %}
+    </ul>
+  </section>
+</div>
+<section class="card">
+  <h2>Jurnal (run_all.sh)</h2>
+  <pre class="log" id="log">{{ progress.log }}</pre>
+  <p class="note" style="margin:10px 0 0">Sahifa yopilsa ham baholash serverda davom etadi. To'xtatilgan baholashni tugagan joyidan davom ettirish mumkin.</p>
+</section>
+{% endblock %}

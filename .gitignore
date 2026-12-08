@@ -1,0 +1,8 @@
+.env
+.venv/
+.venv-vllm/
+logs/
+__pycache__/
+admin_data/
+deploy/
+*.pyc
