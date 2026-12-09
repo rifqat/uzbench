@@ -5,9 +5,9 @@
   <h1>Yangi baholash</h1>
   <p class="sub">Modellar va savollar to'plamini tanlang. Narx tanlovingizga qarab qayta hisoblanadi.</p>
 </div>
-{% if running %}<div class="flash info">Hozir boshqa baholash ishlayapti (<a href="/runs/{{ running.id }}">{{ running.name }}</a>). Yangisini u tugagandan keyin boshlash mumkin.</div>{% endif %}
+{% if running %}<div class="flash info">Hozir boshqa baholash ishlayapti (<a href="{{ P }}/runs/{{ running.id }}">{{ running.name }}</a>). Yangisini u tugagandan keyin boshlash mumkin.</div>{% endif %}
 
-<form method="post" action="/runs" id="newrun" class="row">
+<form method="post" action="{{ P }}/runs" id="newrun" class="row">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <div class="wide" style="display:flex;flex-direction:column;gap:16px">
     <section class="card">
@@ -23,7 +23,7 @@
           <span><b>{{ m.short }}</b><br><small>{{ 'ochiq' if m.open else 'yopiq' }}{% if m.price %} · ${{ m.price[0] }} / ${{ m.price[1] }}{% elif not m.model.startswith('mockllm/') %} · narx noma'lum{% endif %}</small></span></label>
         {% endfor %}
       </div>
-      {% else %}<p class="note">Faol model yo'q. <a href="/models">Modellar</a> bo'limida qo'shing.</p>{% endif %}
+      {% else %}<p class="note">Faol model yo'q. <a href="{{ P }}/models">Modellar</a> bo'limida qo'shing.</p>{% endif %}
     </section>
 
     <section class="card">

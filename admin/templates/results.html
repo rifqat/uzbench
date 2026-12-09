@@ -11,7 +11,7 @@
     {% if runs %}
     <div class="runlist">
       {% for r in runs %}
-      <a href="/results?run={{ r.id|q }}" class="{{ 'on' if sel and r.id == sel.id }}"{% if sel and r.id == sel.id %} aria-current="true"{% endif %}>
+      <a href="{{ P }}/results?run={{ r.id|q }}" class="{{ 'on' if sel and r.id == sel.id }}"{% if sel and r.id == sel.id %} aria-current="true"{% endif %}>
         <span>{{ r.name }}{% set s = STATUS.get(r.status, (r.status, 'mut')) %}<span class="pill {{ 'mut' if r.limit else s[1] }}" style="margin-left:auto">{{ 'sinov' if r.limit else s[0] }}</span></span>
         <small>{{ r.started_at|fdate }}{% if r.models %} · {{ r.models|length }} model{% endif %}{% if r.cost %} · {{ r.cost|money }}{% endif %}{% if r.source == 'cli' %} · buyruq qatori{% endif %}</small>
       </a>
@@ -49,7 +49,7 @@
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
         <button class="btn pri" type="button" id="pub-btn" disabled style="min-height:50px;padding:0 22px">Saytga e'lon qilish</button>
         <span class="note" style="flex:1 1 240px">Saytga faqat ballar va namunaviy javoblar chiqadi: API kalit va server fayllari hech qachon chiqmaydi.
-          {% if st.pages_repo %}So'ng GitHub Pages'ga yuboriladi ({{ st.pages_branch }}).{% else %}GitHub Pages hali <a href="/settings" style="color:#8fe9f3">sozlanmagan</a>: faqat serverdagi site/ yangilanadi.{% endif %}</span>
+          {% if st.pages_repo %}So'ng GitHub Pages'ga yuboriladi ({{ st.pages_branch }}).{% else %}GitHub Pages hali <a href="{{ P }}/settings" style="color:#8fe9f3">sozlanmagan</a>: faqat serverdagi site/ yangilanadi.{% endif %}</span>
       </div>
       <div id="pub-result" role="status"></div>
       {% endif %}

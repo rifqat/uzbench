@@ -18,9 +18,9 @@
         <td><span class="pill {{ 'open' if m.open else 'closed' }}">{{ 'ochiq' if m.open else 'yopiq' }}</span></td>
         <td class="r">{% if m.price %}${{ m.price[0] }} / ${{ m.price[1] }}{% else %}—{% endif %}</td>
         <td class="r"><b>{{ '%.1f'|format(m.score) if m.score is not none else '—' }}</b></td>
-        <td><form method="post" action="/models/toggle" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="model" value="{{ m.model }}"><input type="hidden" name="active" value="{{ 0 if m.active else 1 }}">
+        <td><form method="post" action="{{ P }}/models/toggle" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="model" value="{{ m.model }}"><input type="hidden" name="active" value="{{ 0 if m.active else 1 }}">
           <button class="switch" type="submit" role="switch" aria-checked="{{ 'true' if m.active else 'false' }}" aria-label="{{ m.short }} faol"></button></form></td>
-        <td class="r"><form method="post" action="/models/remove" class="inline" data-confirm="{{ m.short }} ro'yxatdan olib tashlansinmi?"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="model" value="{{ m.model }}">
+        <td class="r"><form method="post" action="{{ P }}/models/remove" class="inline" data-confirm="{{ m.short }} ro'yxatdan olib tashlansinmi?"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="model" value="{{ m.model }}">
           <button class="btn danger icon-btn" type="submit" aria-label="{{ m.short }} ni olib tashlash" title="Olib tashlash"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></form></td>
       </tr>
     {% endfor %}
@@ -36,7 +36,7 @@
     <input type="search" id="cat-q" placeholder="Qidirish: qwen, claude, llama…" autocomplete="off"></label>
   <div id="cat" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div>
   <details style="margin-top:14px"><summary class="note" style="cursor:pointer">ID bo'yicha qo'lda qo'shish</summary>
-    <form method="post" action="/models/add" style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
+    <form method="post" action="{{ P }}/models/add" style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <input type="text" name="model" placeholder="openrouter/provayder/model" required spellcheck="false" style="flex:1 1 260px">
       <button class="btn blue" type="submit">+ Qo'shish</button>

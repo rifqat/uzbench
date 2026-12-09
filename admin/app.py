@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 import secrets
 from contextlib import asynccontextmanager
 import time
@@ -29,7 +30,53 @@ async def lifespan(_app):
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
-templates = Jinja2Templates(directory=HERE / "templates")
+
+
+# ---------- ommaviy manzil: aichat.rifqat.uz/uzbench/admin/ (nginx orqali, IP cheklovi bilan) ----------
+# nginx prefiksni olib tashlab, 127.0.0.1:8086 ga X-Forwarded-Prefix bilan uzatadi. Faqat aynan shu qiymat qabul
+# qilinadi. Bunday so'rovda havola va yo'naltirishlarga prefiks qo'shiladi, sessiya cookie'si esa Secure bo'lib,
+# faqat shu yo'lga beriladi (domen ildizidagi boshqa ilovaga yuborilmaydi). SSH tunnel orqali kirish avvalgidek.
+PUBLIC_PREFIX = "/uzbench/admin"
+
+
+def prefix(request: Request) -> str:
+    return request.scope.get("uzb_prefix", "")
+
+
+def go(request: Request, path: str) -> RedirectResponse:
+    return RedirectResponse(prefix(request) + path, status_code=303)
+
+
+class PublicPrefix:
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.inner(scope, receive, send)
+        client = (scope.get("client") or ("",))[0]
+        hdr = dict(scope.get("headers") or [])
+        public = client in ("127.0.0.1", "::1") and hdr.get(b"x-forwarded-prefix") == PUBLIC_PREFIX.encode()
+        scope["uzb_prefix"] = PUBLIC_PREFIX if public else ""
+        if not public:
+            return await self.inner(scope, receive, send)
+
+        async def send_public(msg):
+            if msg["type"] == "http.response.start":
+                headers = []
+                for k, v in msg.get("headers", []):
+                    if k.lower() == b"set-cookie":
+                        v = re.sub(rb"(?i);\s*path=/(?=;|$)", b"; path=" + PUBLIC_PREFIX.encode() + b"/", v)
+                        if not re.search(rb"(?i);\s*secure(;|$)", v):
+                            v += b"; secure"
+                    headers.append((k, v))
+                msg = {**msg, "headers": headers}
+            await send(msg)
+
+        await self.inner(scope, receive, send_public)
+
+
+templates = Jinja2Templates(directory=HERE / "templates", context_processors=[lambda r: {"P": prefix(r)}])
 
 
 @app.middleware("http")
@@ -47,6 +94,7 @@ async def security_headers(request: Request, call_next):
 
 app.add_middleware(SessionMiddleware, secret_key=store.session_secret(), session_cookie="uzbench_admin",
                    max_age=SESSION_HOURS * 3600, same_site="strict", https_only=False)
+app.add_middleware(PublicPrefix)  # eng tashqi qatlam: prefiksni hammadan oldin aniqlaydi
 
 
 # ---------- yordamchilar ----------
@@ -59,7 +107,7 @@ class NeedLogin(Exception):
 async def _need_login(request: Request, exc: NeedLogin):
     if request.url.path.startswith("/api/"):
         return JSONResponse({"error": "Sessiya tugadi: qayta kiring"}, status_code=401)
-    return RedirectResponse("/login", status_code=303)
+    return go(request, "/login")
 
 
 def user(request: Request) -> str:
@@ -166,14 +214,14 @@ def login(request: Request, username: str = Form(""), password: str = Form(""), 
     _fails.clear()
     request.session.clear()
     request.session.update(user="admin", at=time.time(), csrf=secrets.token_urlsafe(32))
-    return RedirectResponse("/", status_code=303)
+    return go(request, "/")
 
 
 @app.post("/logout")
 def logout(request: Request, csrf: str = Form("")):
     check_csrf(request, csrf)
     request.session.clear()
-    return RedirectResponse("/login", status_code=303)
+    return go(request, "/login")
 
 
 # ---------- bosh sahifa ----------
@@ -238,8 +286,8 @@ async def create_run(request: Request):
                          name=form.get("name") or "")
     except ValueError as e:
         flash(request, str(e), "bad")
-        return RedirectResponse("/runs/new", status_code=303)
-    return RedirectResponse(f"/runs/{rid}", status_code=303)
+        return go(request, "/runs/new")
+    return go(request, f"/runs/{rid}")
 
 
 # ---------- jarayon ----------
@@ -260,7 +308,7 @@ def run_page(request: Request, rid: str):
 def current_run(request: Request):
     user(request)
     run = runs.active() or next((r for r in runs.all_runs() if r.get("source") == "panel"), None)
-    return RedirectResponse(f"/runs/{run['id']}" if run else "/runs/new", status_code=303)
+    return go(request, f"/runs/{run['id']}" if run else "/runs/new")
 
 
 @app.get("/api/runs/{rid}/progress")
@@ -286,7 +334,7 @@ def stop_run(request: Request, rid: str, csrf: str = Form("")):
         flash(request, "To'xtatish buyrug'i yuborildi. Tugallanmagan topshiriqni keyin davom ettirish mumkin.")
     except ValueError as e:
         flash(request, str(e), "bad")
-    return RedirectResponse(f"/runs/{rid}", status_code=303)
+    return go(request, f"/runs/{rid}")
 
 
 @app.post("/runs/{rid}/resume")
@@ -298,7 +346,7 @@ def resume_run(request: Request, rid: str, csrf: str = Form(""), extra: str = Fo
         flash(request, "Baholash tugagan joyidan davom ettirildi.")
     except ValueError as e:
         flash(request, str(e), "bad")
-    return RedirectResponse(f"/runs/{rid}", status_code=303)
+    return go(request, f"/runs/{rid}")
 
 
 # ---------- natijalar va e'lon ----------
@@ -380,7 +428,7 @@ def model_add(request: Request, model: str = Form(...), csrf: str = Form("")):
         flash(request, f"{short(mid)} qo'shildi. Avval kichik sinov baholashidan o'tkazing.")
     except ValueError as e:
         flash(request, str(e), "bad")
-    return RedirectResponse("/models", status_code=303)
+    return go(request, "/models")
 
 
 @app.post("/models/toggle")
@@ -391,7 +439,7 @@ def model_toggle(request: Request, model: str = Form(...), active: str = Form(..
         models_file.set_active(model, active == "1")
     except ValueError as e:
         flash(request, str(e), "bad")
-    return RedirectResponse("/models", status_code=303)
+    return go(request, "/models")
 
 
 @app.post("/models/remove")
@@ -403,7 +451,7 @@ def model_remove(request: Request, model: str = Form(...), csrf: str = Form(""))
         flash(request, f"{short(model)} ro'yxatdan olib tashlandi. Eski natijalari loglarda saqlanadi.")
     except ValueError as e:
         flash(request, str(e), "bad")
-    return RedirectResponse("/models", status_code=303)
+    return go(request, "/models")
 
 
 # ---------- sozlamalar ----------
@@ -427,7 +475,7 @@ def settings_key(request: Request, key: str = Form(""), csrf: str = Form("")):
         store.set_api_key(key)
         key_info(force=True)
         flash(request, "Kalit tekshirildi va shifrlangan holda saqlandi.")
-    return RedirectResponse("/settings", status_code=303)
+    return go(request, "/settings")
 
 
 @app.post("/settings/key/test")
@@ -437,7 +485,7 @@ def settings_key_test(request: Request, csrf: str = Form("")):
     info = key_info(force=True)
     flash(request, "Kalit ishlayapti." if info and info.get("ok") else f"Kalit ishlamayapti: {(info or {}).get('error')}",
           "ok" if info and info.get("ok") else "bad")
-    return RedirectResponse("/settings", status_code=303)
+    return go(request, "/settings")
 
 
 @app.post("/settings/key/delete")
@@ -447,7 +495,7 @@ def settings_key_delete(request: Request, csrf: str = Form("")):
     store.delete_api_key()
     _key_cache.update(t=0.0, v=None)
     flash(request, "Kalit serverdan o'chirildi.")
-    return RedirectResponse("/settings", status_code=303)
+    return go(request, "/settings")
 
 
 @app.post("/settings/general")
@@ -464,7 +512,7 @@ def settings_general(request: Request, monthly_limit: float = Form(...), run_bud
         store.save_state(monthly_limit=monthly_limit, run_budget=run_budget, max_conn=max_conn, judge=judge.strip(),
                          inspect_view_url=inspect_view_url.strip())
         flash(request, "Sozlamalar saqlandi.")
-    return RedirectResponse("/settings", status_code=303)
+    return go(request, "/settings")
 
 
 @app.post("/settings/pages")
@@ -477,7 +525,7 @@ def settings_pages(request: Request, pages_repo: str = Form(""), pages_branch: s
     else:
         store.save_state(pages_repo=repo, pages_branch=branch)
         flash(request, "GitHub Pages sozlamalari saqlandi.")
-    return RedirectResponse("/settings", status_code=303)
+    return go(request, "/settings")
 
 
 @app.post("/settings/deploy-key")
@@ -489,7 +537,7 @@ def settings_deploy_key(request: Request, csrf: str = Form("")):
         flash(request, "Deploy kalit yaratildi. Ochiq qismini GitHub repo sozlamalariga qo'shing.")
     except Exception as e:
         flash(request, f"Kalit yaratilmadi: {e}", "bad")
-    return RedirectResponse("/settings", status_code=303)
+    return go(request, "/settings")
 
 
 @app.post("/settings/password")
@@ -503,4 +551,4 @@ def settings_password(request: Request, old: str = Form(...), new: str = Form(..
     else:
         store.save_state(password=store.hash_password(new))
         flash(request, "Parol almashtirildi.")
-    return RedirectResponse("/settings", status_code=303)
+    return go(request, "/settings")

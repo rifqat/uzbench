@@ -3,20 +3,20 @@
 {% block content %}
 <div class="head">
   <div>
-    <div class="note" style="font-size:14px"><a href="/">Bosh sahifa</a> / Jarayon</div>
+    <div class="note" style="font-size:14px"><a href="{{ P }}/">Bosh sahifa</a> / Jarayon</div>
     <h1 style="margin-top:6px">{{ rec.name }} · {{ rec.started_at|fdate }}</h1>
     <p class="sub">{{ rec.models|length }} model · {{ rec.suite|replace(',', ' + ') }}{% if rec.limit %} · sinov: har topshiriqdan {{ rec.limit }} ta{% endif %} · hakam {{ rec.judge|short }}{% if rec.reasoning %} · fikrlash: {{ rec.reasoning }}{% endif %}</p>
   </div>
   {% if rec.status == 'running' %}
-  <form method="post" action="/runs/{{ rec.id }}/stop" class="inline" data-confirm="Baholashni to'xtatasizmi? Tugallangan topshiriqlar saqlanadi, keyin davom ettirish mumkin.">
+  <form method="post" action="{{ P }}/runs/{{ rec.id }}/stop" class="inline" data-confirm="Baholashni to'xtatasizmi? Tugallangan topshiriqlar saqlanadi, keyin davom ettirish mumkin.">
     <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn danger" type="submit">To'xtatish</button></form>
   {% elif rec.source == 'panel' and progress.done < progress.expected %}
-  <form method="post" action="/runs/{{ rec.id }}/resume" class="inline" style="display:flex;gap:8px;align-items:flex-end">
+  <form method="post" action="{{ P }}/runs/{{ rec.id }}/resume" class="inline" style="display:flex;gap:8px;align-items:flex-end">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     {% if rec.stop_reason == 'budget' %}<label class="f" style="width:9em">Qo'shimcha byudjet, $<input type="number" name="extra" min="0.01" step="0.01" value="5" required></label>{% endif %}
     <button class="btn blue" type="submit"{% if running %} disabled title="Boshqa baholash ishlayapti"{% endif %}>Davom ettirish</button></form>
   {% endif %}
-  {% if rec.status != 'running' %}<a class="btn" href="/results?run={{ rec.id }}">Natijalar</a>{% endif %}
+  {% if rec.status != 'running' %}<a class="btn" href="{{ P }}/results?run={{ rec.id }}">Natijalar</a>{% endif %}
   {% if st.inspect_view_url %}<a class="btn blue" href="{{ st.inspect_view_url }}" target="_blank" rel="noopener noreferrer">Inspect View'da ochish</a>{% endif %}
 </div>
 

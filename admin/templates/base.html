@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>{% block title %}uzbench admin{% endblock %} · uzbench admin</title>
-<link rel="stylesheet" href="/static/admin.css">
-<script src="/static/admin.js" defer></script>
+<link rel="stylesheet" href="{{ P }}/static/admin.css">
+<script src="{{ P }}/static/admin.js" defer></script>
 </head>
-<body data-csrf="{{ csrf }}">
+<body data-csrf="{{ csrf }}" data-prefix="{{ P }}">
 <div class="layout">
   <nav class="side" aria-label="Admin menyusi">
     <div class="brand">
@@ -25,7 +25,7 @@
         ("settings", "/settings", "Sozlamalar", "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"),
       ] %}
       {% for k, href, label, icon in items %}
-      <a href="{{ href }}" class="{{ 'on' if active == k }}"{% if active == k %} aria-current="page"{% endif %}>
+      <a href="{{ P ~ href }}" class="{{ 'on' if active == k }}"{% if active == k %} aria-current="page"{% endif %}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ icon }}"/></svg>
         {{ label }}{% if k == "run" and running %}<span class="badge">{{ running_pct }}%</span>{% endif %}
       </a>
@@ -39,7 +39,7 @@
         {% elif key %}
         <b><span class="dot off"></span>Kalit ishlamayapti</b><span>{{ key.error }}</span>
         {% else %}
-        <b><span class="dot off"></span>Kalit kiritilmagan</b><span><a href="/settings" style="color:#8fe9f3">Sozlamalarda kiriting</a></span>
+        <b><span class="dot off"></span>Kalit kiritilmagan</b><span><a href="{{ P }}/settings" style="color:#8fe9f3">Sozlamalarda kiriting</a></span>
         {% endif %}
       </div>
       {% if st.inspect_view_url %}
@@ -49,7 +49,7 @@
       <div class="me">
         <span class="av" aria-hidden="true">A</span>
         <div><b>{{ user }}</b><br><small>sessiya: {{ session_left }} soat qoldi</small></div>
-        <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <form method="post" action="{{ P }}/logout"><input type="hidden" name="csrf" value="{{ csrf }}">
           <button type="submit" aria-label="Chiqish" title="Chiqish"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
         </form>
       </div>

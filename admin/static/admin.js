@@ -2,6 +2,7 @@
 "use strict";
 (() => {
 const CSRF = document.body.dataset.csrf || "";
+const P = document.body.dataset.prefix || "";  // aichat.rifqat.uz/uzbench/admin orqali ochilganda
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const money = v => v == null ? "—" : "$" + Number(v).toFixed(2);
@@ -15,8 +16,8 @@ const el = (tag, props = {}, ...kids) => {
   return e;
 };
 const api = async (url, body) => {
-  const r = await fetch(url, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json", "X-CSRF-Token": CSRF}, body: JSON.stringify(body)});
-  if (r.status === 401) { location.href = "/login"; throw new Error("login"); }
+  const r = await fetch(P + url, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json", "X-CSRF-Token": CSRF}, body: JSON.stringify(body)});
+  if (r.status === 401) { location.href = P + "/login"; throw new Error("login"); }
   const j = await r.json().catch(() => ({error: "HTTP " + r.status}));
   if (!r.ok) throw new Error(j.error || j.detail || "HTTP " + r.status);
   return j;
@@ -173,7 +174,7 @@ if (cat) {
         el("span", {style: "flex:1 1 260px;min-width:0;line-height:1.35"}, el("b", {text: m.name}), " ", el("span", {class: "pill " + (m.open ? "open" : "closed"), text: m.open ? "ochiq" : "yopiq"}), el("br"), el("span", {class: "mono note", text: m.id})),
         el("span", {class: "note", style: "font-size:14px", text: `${m.ctx ? Math.round(m.ctx / 1000) + "K kontekst · " : ""}$${m.pin} / $${m.pout}`}),
         m.added ? el("span", {style: "font-weight:600;color:var(--ok);font-size:14px;padding:0 14px", text: "Ro'yxatda ✓"})
-          : el("form", {method: "post", action: "/models/add", class: "inline"}, el("input", {type: "hidden", name: "csrf", value: CSRF}),
+          : el("form", {method: "post", action: P + "/models/add", class: "inline"}, el("input", {type: "hidden", name: "csrf", value: CSRF}),
               el("input", {type: "hidden", name: "model", value: "openrouter/" + m.id}), el("button", {class: "btn blue sm", type: "submit", text: "+ Qo'shish"}))))
         : [el("p", {class: "note", text: "Topilmadi."})]));
     } catch (e) { $("#cat-total").textContent = "Katalog yuklanmadi: " + e.message; }

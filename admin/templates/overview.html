@@ -7,12 +7,12 @@
     <p class="sub">{% if progress %}Baholash ishlayapti: {{ progress.done }} / {{ progress.expected }} topshiriq tugadi.{% else %}Hozir baholash ishlamayapti.{% endif %}
       {% if site and site.version and not site.demo %}Saytda {{ site.version.name }} ({{ site.version.date }}).{% elif site and site.demo %}Saytda hali namuna ma'lumotlar.{% endif %}</p>
   </div>
-  <a class="btn" href="/results">Saytni yangilash</a>
-  <a class="btn pri" href="/runs/new"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>Yangi baholash</a>
+  <a class="btn" href="{{ P }}/results">Saytni yangilash</a>
+  <a class="btn pri" href="{{ P }}/runs/new"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>Yangi baholash</a>
 </div>
 
 {% if not key %}
-<div class="flash info">Boshlash uchun <a href="/settings">Sozlamalarda</a> OpenRouter kalitini kiriting. Alohida, limitli kalit ochish tavsiya etiladi.</div>
+<div class="flash info">Boshlash uchun <a href="{{ P }}/settings">Sozlamalarda</a> OpenRouter kalitini kiriting. Alohida, limitli kalit ochish tavsiya etiladi.</div>
 {% endif %}
 
 <div class="stats">
@@ -42,7 +42,7 @@
       <div><span>Taxmin</span><b>{{ running.estimate|money }}</b></div>
       <div><span>Byudjet chegarasi</span><b>{{ running.budget|money }}</b></div>
     </div>
-    <p style="margin:12px 0 0"><a href="/runs/{{ running.id }}">Jarayonni batafsil ko'rish →</a></p>
+    <p style="margin:12px 0 0"><a href="{{ P }}/runs/{{ running.id }}">Jarayonni batafsil ko'rish →</a></p>
   </section>
   {% endif %}
   <section class="card">
@@ -63,7 +63,7 @@
 </div>
 
 <section class="card">
-  <div class="sec-head"><h2>So'nggi baholashlar</h2><a href="/results" style="margin-left:auto;font-weight:600">Hammasi</a></div>
+  <div class="sec-head"><h2>So'nggi baholashlar</h2><a href="{{ P }}/results" style="margin-left:auto;font-weight:600">Hammasi</a></div>
   {% if runs %}
   <div class="scroll"><table>
     <thead><tr><th>Sana</th><th>Nomi</th><th class="r">Modellar</th><th>To'plam</th><th class="r">Narx</th><th>Holat</th></tr></thead>
@@ -71,7 +71,7 @@
     {% for r in runs %}
       <tr>
         <td>{{ r.started_at|fdate }}</td>
-        <td><a href="{{ '/runs/' ~ r.id if r.source == 'panel' else '/results?run=' ~ r.id }}"><b>{{ r.name }}</b></a>{% if r.source == 'cli' %} <span class="pill mut">buyruq qatori</span>{% endif %}{% if r.limit %} <span class="pill mut">sinov · {{ r.limit }}</span>{% endif %}</td>
+        <td><a href="{{ P ~ ('/runs/' ~ r.id if r.source == 'panel' else '/results?run=' ~ r.id) }}"><b>{{ r.name }}</b></a>{% if r.source == 'cli' %} <span class="pill mut">buyruq qatori</span>{% endif %}{% if r.limit %} <span class="pill mut">sinov · {{ r.limit }}</span>{% endif %}</td>
         <td class="r">{{ r.models|length or '—' }}</td>
         <td>{{ (r.suite or '—')|replace(',', ' + ') }}</td>
         <td class="r">{{ r.cost|money }}</td>
@@ -80,6 +80,6 @@
     {% endfor %}
     </tbody>
   </table></div>
-  {% else %}<p class="note">Hali baholash yo'q. <a href="/runs/new">Birinchisini boshlang</a>.</p>{% endif %}
+  {% else %}<p class="note">Hali baholash yo'q. <a href="{{ P }}/runs/new">Birinchisini boshlang</a>.</p>{% endif %}
 </section>
 {% endblock %}

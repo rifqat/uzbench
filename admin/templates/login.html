@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Kirish · uzbench admin</title>
-<link rel="stylesheet" href="/static/admin.css">
+<link rel="stylesheet" href="{{ P }}/static/admin.css">
 </head>
-<body>
+<body data-prefix="{{ P }}">
 <div class="login">
   <div class="art">
     <svg class="girih" aria-hidden="true"><defs><pattern id="gl" width="72" height="72" patternUnits="userSpaceOnUse"><g transform="translate(36 36)" fill="none" stroke="#3cc6d6" stroke-width="1.4" opacity=".25"><rect x="-17" y="-17" width="34" height="34"/><rect x="-17" y="-17" width="34" height="34" transform="rotate(45)"/><circle r="6"/><path d="M-36 0H-24M24 0H36M0-36V-24M0 24V36"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#gl)"/></svg>
@@ -21,7 +21,7 @@
     <div></div>
   </div>
   <div class="form">
-    <form method="post" action="/login">
+    <form method="post" action="{{ P }}/login">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <div>
         <h2 style="font:700 28px var(--head);margin:0">Kirish</h2>

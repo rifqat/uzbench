@@ -85,6 +85,12 @@ ssh -L 8086:127.0.0.1:8086 -L 7575:127.0.0.1:7575 <server>
 
 Keyin brauzerda `http://127.0.0.1:8086` manzilini oching, login `admin`. Telefondan ham kirish kerak bo'lsa, Tailscale qulay: port ochmaydi, panelni faqat sizning qurilmalaringiz ko'radi.
 
+**Teskari proksi orqali.** Panelni domen yo'li ostida ham ochish mumkin, masalan `/uzbench/admin/`. Proksi ikki narsa qilishi kerak:
+- prefiksni olib tashlab, so'rovni `127.0.0.1:8086` ga uzatish;
+- `X-Forwarded-Prefix: /uzbench/admin` sarlavhasini qo'shish.
+
+Panel aynan shu qiymatni taniydi. Shunda havolalarga prefiks qo'shiladi, sessiya cookie'si esa `Secure` bo'lib, faqat shu yo'lga beriladi. Bunday yo'lni albatta IP manzil bo'yicha cheklang, masalan nginx'da `allow ...; deny all;`.
+
 **Xavfsizlik.**
 - OpenRouter kaliti `admin_data/apikey.enc` da shifrlangan. U brauzerga, loglarga va saytga chiqmaydi, faqat baholash jarayoniga muhit o'zgaruvchisi sifatida beriladi.
 - `admin_data/` git'ga qo'shilmaydi, ruxsatlari 700/600.

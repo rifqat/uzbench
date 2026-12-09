@@ -9,11 +9,11 @@
   {% if masked %}
   <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
     <code class="keybox mono">{{ masked }}</code>
-    <form method="post" action="/settings/key/test" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn" type="submit">Tekshirish</button></form>
-    <form method="post" action="/settings/key/delete" class="inline" data-confirm="Kalit serverdan o'chirilsinmi?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn danger" type="submit">O'chirish</button></form>
+    <form method="post" action="{{ P }}/settings/key/test" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn" type="submit">Tekshirish</button></form>
+    <form method="post" action="{{ P }}/settings/key/delete" class="inline" data-confirm="Kalit serverdan o'chirilsinmi?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn danger" type="submit">O'chirish</button></form>
   </div>
   {% endif %}
-  <form method="post" action="/settings/key" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
+  <form method="post" action="{{ P }}/settings/key" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label class="f" style="flex:1 1 300px">{{ 'Yangi kalit' if masked else 'Kalit' }}
       <input type="password" name="key" placeholder="sk-or-v1-…" autocomplete="off" spellcheck="false" required class="mono"></label>
@@ -32,7 +32,7 @@
 <div class="row">
   <section class="card">
     <h2>Limitlar va standartlar</h2>
-    <form method="post" action="/settings/general" style="display:flex;flex-direction:column;gap:14px">
+    <form method="post" action="{{ P }}/settings/general" style="display:flex;flex-direction:column;gap:14px">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <div class="fields">
         <label class="f">Oylik limit, $<input type="number" name="monthly_limit" value="{{ st.monthly_limit }}" min="1" step="1" required></label>
@@ -50,7 +50,7 @@
 
   <section class="card">
     <h2>Ommaviy sayt: GitHub Pages</h2>
-    <form method="post" action="/settings/pages" style="display:flex;flex-direction:column;gap:14px">
+    <form method="post" action="{{ P }}/settings/pages" style="display:flex;flex-direction:column;gap:14px">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <div class="fields">
         <label class="f" style="flex:2 1 260px">Repo (SSH)<input type="text" name="pages_repo" value="{{ st.pages_repo }}" placeholder="git@github.com:foydalanuvchi/uzbench.git" spellcheck="false"></label>
@@ -65,7 +65,7 @@
         <textarea class="pub" readonly>{{ deploy_pub }}</textarea></label>
       {% else %}
       <p class="note" style="margin:0">Panel faqat shu repoga yoza oladigan alohida SSH kalit bilan push qiladi: shaxsiy kalitingiz kerak emas.</p>
-      <form method="post" action="/settings/deploy-key"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn" type="submit">Deploy kalit yaratish</button></form>
+      <form method="post" action="{{ P }}/settings/deploy-key"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn" type="submit">Deploy kalit yaratish</button></form>
       {% endif %}
       <p class="note" style="margin:0">Keyin GitHub'da repo → Settings → Pages → Source: <b>Deploy from a branch</b>, branch: <b>{{ st.pages_branch }}</b>.</p>
     </div>
@@ -74,7 +74,7 @@
 
 <section class="card">
   <h2>Parolni almashtirish</h2>
-  <form method="post" action="/settings/password" class="fields" style="align-items:flex-end">
+  <form method="post" action="{{ P }}/settings/password" class="fields" style="align-items:flex-end">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label class="f">Joriy parol<input type="password" name="old" autocomplete="current-password" required></label>
     <label class="f">Yangi parol (kamida 12 belgi)<input type="password" name="new" autocomplete="new-password" minlength="12" required></label>
