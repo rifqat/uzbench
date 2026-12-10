@@ -244,7 +244,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-bet
 
 <section class="band" id="metodologiya" style="background:var(--soft)"><div class="wrap">
   <h2>Qanday baholanadi</h2>
-  <p class="note" style="max-width:70ch">Barcha modellar bir xil promptlar bilan, temperature 0 da, OpenRouter orqali sinaladi. Har bir javob, prompt va baho ochiq loglarda saqlanadi, shuning uchun istalgan natijani tekshirish mumkin. Saytga faqat barcha savollarda o'tkazilgan to'liq baholash chiqadi: savollarning bir qismida qilingan sinov natijalari e'lon qilinmaydi.</p>
+  <p class="note" style="max-width:70ch">Barcha modellar bir xil promptlar bilan, temperature 0 da, OpenRouter orqali sinaladi. Har bir javob, prompt va baho ochiq loglarda saqlanadi, shuning uchun istalgan natijani tekshirish mumkin. Saytga faqat barcha savollarda o'tkazilgan to'liq baholash chiqadi: savollarning bir qismida qilingan sinov natijalari e'lon qilinmaydi. <span id="think-note" hidden></span></p>
   <div class="cards" style="margin-top:18px">
     <div class="card"><div class="big">Test</div><h3>Bilim va imlo</h3><p class="note">TUMLU maktab fanlari, UzLiB imlo va leksika savollari. Model faqat harfni tanlaydi, aniqlik o'lchanadi.</p></div>
     <div class="card"><div class="big">Tushunish</div><h3>Belebele</h3><p class="note">O'zbekcha matnni o'qib, savolga javob berish. Matn va savol bir xil, faqat til farq qiladi.</p></div>
@@ -298,6 +298,10 @@ const fdate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return
 const VNAME = /^[A-Za-z0-9._-]{1,40}$/;
 const VIEW = (() => { const v = new URLSearchParams(location.search).get("v"); return v && VNAME.test(v) ? v : null; })();
 const tag = t => t==="o" ? '<span class="tag t-o">ochiq</span>' : '<span class="tag t-y">yopiq</span>';
+// Model qaysi thinking sozlamasi bilan baholangan (eksport: m.think; eski/namuna ma'lumotlarda yo'q)
+const THINK = {off:"thinking yo'q", on:"thinking yoqiq", minimal:"thinking: minimal", low:"thinking: past", medium:"thinking: o'rta",
+  high:"thinking: yuqori", xhigh:"thinking: juda yuqori", max:"thinking: maksimal", "":"thinking: standart", mixed:"thinking: aralash"};
+const think = m => m.think == null ? "" : " · " + esc(THINK[m.think] ?? m.think);
 
 function boot(D){
 const CATS = D.cats, M = D.models, DS = D.datasets;
@@ -307,6 +311,12 @@ M.forEach(m => {
   m.price = m.pin != null && m.pout != null ? (m.pin+m.pout)/2 : null;
 });
 if (D.demo) $("demo").hidden = false;
+{
+  const tn = $("think-note"), md = D.think_mode;
+  if (md === "min") tn.textContent = "Bu versiyada modellar «eng past thinking» rejimida baholangan: thinking'ni o'chirsa bo'ladigan modellarda u o'chiq, o'chirib bo'lmaydiganlarida eng past daraja (low). Har model nomi ostida uning sozlamasi yozilgan.";
+  else if (md === "high") tn.textContent = "Bu versiyada modellar «yuqori thinking» rejimida baholangan: hamma modelga high daraja (darajasi yo'q modellarda thinking yoqilgan). Har model nomi ostida uning sozlamasi yozilgan.";
+  tn.hidden = !tn.textContent;
+}
 if (D.partial) $("partial").hidden = false;
 const V = D.version, HIST = (D.history || []).filter(h => VNAME.test(h.name || ""));
 const hasPrev = HIST.length > 0;
@@ -359,7 +369,7 @@ function rows(){
       : `<div class="meter" style="flex:1"><i style="width:${v}%"></i><s style="left:${v-ci}%;width:${2*ci}%"></s></div><span class="score">${fmt(v)}</span>`;
     const row = `<tr class="${r===1?"r1":""}" data-id="${esc(m.id)}" tabindex="0" aria-expanded="${st.open===m.id}">
       <td class="rank">${r ?? "—"}${(()=>{ const mv = st.cat==="all" ? mvOf(m) : null; return mv ? `<span class="mv ${mv.k}" aria-hidden="true">${mv.t}</span><span class="sr">, ${mv.sr}</span>` : ""; })()}</td>
-      <td class="l"><span class="mname">${esc(m.n)}</span>${tag(m.t)}<span class="mprov">${esc(m.p)}</span></td>
+      <td class="l"><span class="mname">${esc(m.n)}</span>${tag(m.t)}<span class="mprov">${esc(m.p)}${think(m)}</span></td>
       <td><div style="display:flex;align-items:center;gap:10px;justify-content:flex-end">${bar}</div></td>
       ${extra}</tr>`;
     return row + (st.open===m.id ? detail(m, span, r) : "");

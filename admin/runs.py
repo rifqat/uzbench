@@ -22,6 +22,8 @@ from pathlib import Path
 
 from inspect_ai.log import list_eval_logs, read_eval_log
 
+from uzbench import reasoning as R
+
 from . import models_file, openrouter, store
 
 RUN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")  # nuqta bilan boshlanmaydi: ".." yo'q
@@ -34,6 +36,8 @@ SUITES = {
 # Fikrlovchi (reasoning) modellar ko'proq yozadi: haqiqiy sarf bilan keyin aniqlashtiriladi.
 DEFAULT_TOKENS = {"uz_mcq": (350, 300), "uz_qa": (250, 300), "uz_open": (400, 900), "uz_translate": (300, 400)}
 JUDGE_TOKENS = (1500, 400)
+# Haqiqiy statistika bo'lmasa: thinking chiqish tokenlarini necha marta ko'paytiradi (qo'pol taxmin)
+THINK_FACTOR = {"off": 1, "": 3, "on": 4, "minimal": 1.5, "low": 2.5, "medium": 4, "high": 6, "xhigh": 9, "max": 12}
 POLL = 20  # soniya
 _lock = threading.Lock()
 _watchers: dict[str, threading.Thread] = {}
@@ -99,8 +103,33 @@ def token_stats() -> dict:
     return json.loads(p.read_text()) if p.exists() else {}
 
 
-def estimate(models: list[str], suite: str, limit: int | None, judge: str | None) -> dict:
+def reasoning_plan(models: list[str], mode: str, overrides: dict | None = None) -> tuple[dict, list]:
+    """Har model uchun aniq thinking qiymati. overrides: {model: "auto"|qiymat} (kartochkadan);
+    berilmagan modelga models.txt dagi doimiy sozlama, u ham bo'lmasa rejim bo'yicha avto.
+    Qaytaradi: (reja, rejimdan chetga chiqqan modellar)."""
+    if mode not in R.MODES:
+        raise ValueError("Noto'g'ri thinking rejimi")
+    overrides = overrides or {}
+    saved = {m["model"]: m["reasoning"] for m in models_file.parse()}
+    plan, manual = {}, []
+    for m in models:
+        meta = openrouter.reasoning_meta(m)
+        auto = R.resolve(meta, mode)
+        v = overrides.get(m) or saved.get(m, "auto")
+        if v == "auto":
+            plan[m] = auto
+            continue
+        if v not in R.options(meta):
+            raise ValueError(f"{m.removeprefix('openrouter/')}: thinking '{v}' bu modelda yo'q")
+        plan[m] = v
+        if v != auto:
+            manual.append(m)
+    return plan, manual
+
+
+def estimate(models: list[str], suite: str, limit: int | None, judge: str | None, plan: dict | None = None) -> dict:
     sp = specs(suite)
+    plan = plan or {}
     pr = openrouter.prices()
     stats = token_stats()
     rows, total, answers, unknown = [], 0.0, 0, []
@@ -112,7 +141,13 @@ def estimate(models: list[str], suite: str, limit: int | None, judge: str | None
         for s in sp:
             n = min(limit, s["n"]) if limit else s["n"]
             answers += n
-            tin, tout = stats.get(f"{m}|{s['task']}", DEFAULT_TOKENS.get(s["task"], (300, 300)))
+            r = plan.get(m, "")
+            hit = stats.get(f"{m}|{s['task']}|{r}")
+            if hit:
+                tin, tout = hit
+            else:
+                tin, tout = DEFAULT_TOKENS.get(s["task"], (300, 300))
+                tout *= THINK_FACTOR.get(r, 3)
             cost += n * (tin * (pin or 0) + tout * (pout or 0)) / 1e6
         rows.append({"model": m, "cost": cost})
         total += cost
@@ -126,7 +161,8 @@ def estimate(models: list[str], suite: str, limit: int | None, judge: str | None
     conn = max(1, int(store.load_state()["max_conn"]))
     minutes = max(1, round(answers / (conn * 0.45) / 60))  # ~0.45 javob/s har ulanishga (taxmin)
     return {"total": total, "rows": rows, "answers": answers, "minutes": minutes, "tasks": len(sp),
-            "unknown": unknown, "calibrated": any(f"{m}|{s['task']}" in stats for m in models for s in sp)}
+            "unknown": unknown,
+            "calibrated": any(f"{m}|{s['task']}|{plan.get(m, '')}" in stats for m in models for s in sp)}
 
 
 # ---------- baholash yozuvlari ----------
@@ -205,13 +241,11 @@ def month_spent() -> float:
 # ---------- ishga tushirish ----------
 
 def start(models: list[str], suite_parts: list[str], limit: int | None, judge: str, budget: float,
-          reasoning: str = "", name: str = "") -> str:
+          mode: str = "min", overrides: dict | None = None, name: str = "") -> str:
     if active():
         raise ValueError("Boshqa baholash ishlayapti: avval u tugashini kuting yoki to'xtating")
     if not models:
         raise ValueError("Kamida bitta model tanlang")
-    if reasoning not in ("", "off", "low", "medium", "high"):
-        raise ValueError("Noto'g'ri fikrlash darajasi")
     if limit is not None and limit < 1:
         raise ValueError("Hajm musbat son bo'lsin")
     if not models_file.MODEL_RE.match(judge or ""):
@@ -219,13 +253,14 @@ def start(models: list[str], suite_parts: list[str], limit: int | None, judge: s
     if not 0 < budget <= 10000:
         raise ValueError("Byudjet 0 dan katta bo'lsin")
     suite = suite_key(suite_parts)
-    lines = [models_file.line_for(m) for m in models]
+    plan, manual = reasoning_plan(models, mode, overrides)
+    lines = [models_file.line_for(m, plan[m]) for m in models]
     st = store.load_state()
     mock_only = all(m.startswith("mockllm/") for m in models)
     key = store.get_api_key()
     if not mock_only and not key:
         raise ValueError("Avval Sozlamalarda OpenRouter kalitini kiriting")
-    est = estimate(models, suite, limit, judge)
+    est = estimate(models, suite, limit, judge, plan)
     if est["total"] > budget:
         raise ValueError(f"Taxminiy narx (${est['total']:.2f}) byudjetdan (${budget:.2f}) oshadi")
     if month_spent() + est["total"] > float(st["monthly_limit"]):
@@ -236,7 +271,8 @@ def start(models: list[str], suite_parts: list[str], limit: int | None, judge: s
     d.mkdir(parents=True)
     (d / "models.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     rec = {"id": rid, "source": "panel", "name": name.strip()[:80] or ("Sinov" if limit else "To'liq baholash"),
-           "models": models, "suite": suite, "limit": limit, "judge": judge, "budget": budget, "reasoning": reasoning,
+           "models": models, "suite": suite, "limit": limit, "judge": judge, "budget": budget,
+           "reasoning_mode": mode, "reasoning": plan, "reasoning_manual": manual,
            "estimate": round(est["total"], 2), "expected": est["tasks"] * len(models), "mock": mock_only,
            "status": "running", "started_at": now(), "finished_at": None, "cost": 0.0, "segments": [], "events": []}
     save(rid, rec)
@@ -250,7 +286,7 @@ def _spawn(rid: str, key: str | None, skip: Path | None = None) -> None:
     st = store.load_state()
     env = {k: v for k, v in os.environ.items() if k not in ("OPENROUTER_API_KEY", "LIMIT", "UZ_SKIP_FILE")}
     env.update(UZ_SUITE=rec["suite"], MAX_CONN=str(st["max_conn"]), UZ_JUDGE=rec["judge"] or "",
-               UZ_REASONING=rec["reasoning"] or "", INSPECT_DISPLAY="plain", PYTHONUNBUFFERED="1")
+               UZ_REASONING=rec["reasoning"] if isinstance(rec.get("reasoning"), str) else "", INSPECT_DISPLAY="plain", PYTHONUNBUFFERED="1")
     if key:
         env["OPENROUTER_API_KEY"] = key
     if rec["limit"]:
@@ -420,9 +456,10 @@ def _header(path: str) -> dict:
     except Exception:  # yozilayotgan fayl
         return {}
     usage = {k: [v.input_tokens or 0, v.output_tokens or 0] for k, v in (log.stats.model_usage or {}).items()}
+    think = {k: v.reasoning_tokens or 0 for k, v in (log.stats.model_usage or {}).items()}
     h = {"model": log.eval.model, "task": log.eval.task.split("/")[-1], "ds": (log.eval.task_args or {}).get("dataset", ""),
          "status": log.status, "samples": log.results.total_samples if log.results else 0,
-         "created": log.eval.created, "usage": usage,
+         "created": log.eval.created, "usage": usage, "think": think, "reasoning": R.from_log(log.eval),
          "error": (str(log.error.message)[:300] if log.error else "")}
     _header_cache[path] = (mt, h)
     return h
@@ -485,7 +522,10 @@ def progress(rid: str) -> dict:
         done += mdone
         state = "done" if mdone == len(sp) and sp else ("run" if running and m == cur_model else
                 ("err" if any(c["st"] in ("error", "cancelled") for c in cells) else "wait"))
-        rows.append({"model": m, "cells": cells, "done": mdone, "total": len(sp), "state": state})
+        plan = rec.get("reasoning") if isinstance(rec.get("reasoning"), dict) else {}
+        rows.append({"model": m, "cells": cells, "done": mdone, "total": len(sp), "state": state,
+                     "think": R.LABELS.get(plan[m], plan[m]) if m in plan else None,
+                     "manual": m in (rec.get("reasoning_manual") or [])})
     expected = len(sp) * len(rec.get("models", []))
     return {"id": rid, "status": rec.get("status"), "done": done, "expected": expected, "failed": failed,
             "pct": round(100 * done / expected) if expected else 0, "rows": rows, "cost": rec.get("cost"),
@@ -500,5 +540,5 @@ def _save_token_stats(rid: str) -> None:
         if h["status"] != "success" or not h["samples"] or m not in h["usage"]:
             continue
         tin, tout = h["usage"][m]
-        stats[f"{m}|{task}"] = [round(tin / h["samples"]), round(tout / h["samples"])]
+        stats[f"{m}|{task}|{h.get('reasoning', '')}"] = [round(tin / h["samples"]), round(tout / h["samples"])]
     store.write_private(store.DATA / "token_stats.json", json.dumps(stats, indent=1).encode())

@@ -4,13 +4,14 @@
 <div>
   <h1>Modellar</h1>
   <p class="sub">Ro'yxat <code>models.txt</code> faylida saqlanadi: buyruq qatoridagi <code>run_all.sh</code> ham shuni ishlatadi. O'chirilgan model keyingi baholashlarda qatnashmaydi, eski natijalari saqlanadi.</p>
+  <p class="sub"><b>Thinking:</b> "Avto" baholashdagi rejimga moslanadi (qavsda: Eng past / Yuqori rejimda nima bo'lishi). Aniq qiymat tanlansa, u har baholashda kartochkada oldindan tanlangan bo'ladi. Ro'yxatda faqat shu model qo'llaydigan qiymatlar bor (OpenRouter ma'lumoti).</p>
 </div>
 
 <section class="card">
   <div class="sec-head"><h2>Reytingda: {{ models|selectattr('active')|list|length }} faol</h2></div>
   {% if models %}
   <div class="scroll"><table>
-    <thead><tr><th>Model</th><th>Turi</th><th class="r">Narx, 1M token</th><th class="r">Saytdagi ball</th><th>Faol</th><th><span class="sr">Amallar</span></th></tr></thead>
+    <thead><tr><th>Model</th><th>Turi</th><th class="r">Narx, 1M token</th><th class="r">Saytdagi ball</th><th>Thinking</th><th>Faol</th><th><span class="sr">Amallar</span></th></tr></thead>
     <tbody>
     {% for m in models %}
       <tr class="{{ '' if m.active else 'off' }}">
@@ -18,6 +19,12 @@
         <td><span class="pill {{ 'open' if m.open else 'closed' }}">{{ 'ochiq' if m.open else 'yopiq' }}</span></td>
         <td class="r">{% if m.price %}${{ m.price[0] }} / ${{ m.price[1] }}{% else %}—{% endif %}</td>
         <td class="r"><b>{{ '%.1f'|format(m.score) if m.score is not none else '—' }}</b></td>
+        <td><form method="post" action="{{ P }}/models/reasoning" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="model" value="{{ m.model }}">
+          <select name="value" data-autosubmit aria-label="{{ m.short }}: thinking" style="min-height:36px;width:auto;font-size:14px">
+            <option value="auto"{{ ' selected' if m.t.saved == 'auto' }}>Avto ({{ TL[m.t.min] }} / {{ TL[m.t.high] }})</option>
+            {% for o in m.t.opts %}<option value="{{ o }}"{{ ' selected' if m.t.saved == o }}>{{ TL[o] }}</option>{% endfor %}
+          </select><noscript><button class="btn sm" type="submit">Saqlash</button></noscript></form>
+          {% if m.t.mandatory %}<br><small class="note">o'chirib bo'lmaydi</small>{% endif %}</td>
         <td><form method="post" action="{{ P }}/models/toggle" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="model" value="{{ m.model }}"><input type="hidden" name="active" value="{{ 0 if m.active else 1 }}">
           <button class="switch" type="submit" role="switch" aria-checked="{{ 'true' if m.active else 'false' }}" aria-label="{{ m.short }} faol"></button></form></td>
         <td class="r"><form method="post" action="{{ P }}/models/remove" class="inline" data-confirm="{{ m.short }} ro'yxatdan olib tashlansinmi?"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="model" value="{{ m.model }}">

@@ -7,6 +7,8 @@ import time
 
 import httpx
 
+from uzbench import reasoning as R
+
 from . import store
 
 BASE = "https://openrouter.ai/api/v1"
@@ -23,7 +25,7 @@ def is_open(mid: str, hf_id: str | None = None) -> bool:
 
 
 def catalog(force: bool = False) -> list[dict]:
-    """[{id, name, open, ctx, pin, pout}] — narxlar $/1M token. 1 soat keshlanadi."""
+    """[{id, name, open, ctx, pin, pout, reasoning}] — narxlar $/1M token. 1 soat keshlanadi."""
     cache = store.DATA / "catalog.json"
     if not force and time.time() - _catalog["t"] < 3600 and _catalog["models"]:
         return _catalog["models"]
@@ -40,13 +42,22 @@ def catalog(force: bool = False) -> list[dict]:
             if pin < 0 or pout < 0 or pin != pin or pout != pout:  # "-1" = o'zgaruvchan narx (router)
                 continue
             out.append({"id": m["id"], "name": m.get("name") or m["id"], "open": is_open(m["id"], m.get("hugging_face_id")),
-                        "ctx": m.get("context_length"), "pin": round(pin, 4), "pout": round(pout, 4)})
+                        "ctx": m.get("context_length"), "pin": round(pin, 4), "pout": round(pout, 4),
+                        "reasoning": R.normalize(m.get("reasoning"))})
         _catalog.update(t=time.time(), models=out)
         store.write_private(cache, json.dumps(out).encode())
     except (httpx.HTTPError, KeyError, ValueError):
         if not _catalog["models"] and cache.exists():  # internetsiz: oxirgi nusxa
             _catalog.update(t=time.time() - 3000, models=json.loads(cache.read_text()))
     return _catalog["models"]
+
+
+def reasoning_meta(model: str) -> dict | None:
+    """Model thinking imkoniyatlari ({mandatory, can_off, efforts}); OpenRouter'da bo'lmasa None."""
+    mid = model.removeprefix("openrouter/")
+    if model.startswith("mockllm/"):
+        return None
+    return next((m.get("reasoning") for m in catalog() if m["id"] == mid), None)
 
 
 def prices() -> dict[str, tuple[float, float]]:

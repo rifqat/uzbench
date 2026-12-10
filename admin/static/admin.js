@@ -33,12 +33,25 @@ const pollJob = async (jid, onTick) => {
 };
 
 // Tasdiq so'raydigan formalar
+$$("select[data-autosubmit]").forEach(s => s.addEventListener("change", () => s.form.submit()));
 $$("form[data-confirm]").forEach(f => f.addEventListener("submit", e => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
 
 // ---------- Yangi baholash ----------
 const nr = $("#newrun");
 if (nr) {
   const boxes = $$('input[name="models"]', nr);
+  const thinks = $$(".think select", nr);
+  const mode = () => ($('input[name="mode"]:checked', nr) || {}).value || "min";
+  // Kartochkadagi "Avto" rejimga moslanadi; rejimdan farq qiladigan qo'lda tanlov belgilanadi
+  const syncThink = () => {
+    const md = mode();
+    thinks.forEach(sel => {
+      sel.options[0].textContent = "Avto: " + sel.dataset[md + "L"];
+      const manual = sel.value !== "auto" && sel.value !== sel.dataset[md];
+      sel.classList.toggle("manual", manual);
+      sel.nextElementSibling.hidden = !manual;
+    });
+  };
   const start = $("#start"), warn = $("#est-warn");
   const startDisabled = start.disabled;
   $$("[data-sel]", nr).forEach(b => b.addEventListener("click", () => {
@@ -50,7 +63,8 @@ if (nr) {
     const my = ++seq;
     const body = {models: boxes.filter(x => x.checked).map(x => x.value),
       suites: $$('input[name="suites"]:checked', nr).map(x => x.value),
-      limit: ($('input[name="limit"]:checked', nr) || {}).value || "", judge: nr.judge.value.trim()};
+      limit: ($('input[name="limit"]:checked', nr) || {}).value || "", judge: nr.judge.value.trim(),
+      mode: mode(), reasoning: Object.fromEntries(thinks.map(s => [s.name.slice(2), s.value]))};
     const problems = [];
     if (!body.models.length) problems.push("Kamida bitta model tanlang.");
     if (!body.suites.length) problems.push("Kamida bitta savollar to'plamini tanlang.");
@@ -62,6 +76,7 @@ if (nr) {
       if (e.total > budget) problems.push(`Taxminiy narx byudjetdan oshadi. Modellar yoki to'plamni kamaytiring, yoki chegarani oshiring.`);
       if (e.total > e.month_left) problems.push(`Oylik limitdan ${money(e.month_left)} qolgan.`);
       if (e.unknown.length) problems.push(`Narxi noma'lum: ${e.unknown.join(", ")}. Bu modellar hisobga olinmadi.`);
+      if (e.manual.length) problems.push(`Qo'lda: ${e.manual.join(", ")} thinking'i rejimdan farq qiladi. Natijalarni solishtirishda buni hisobga oling.`);
       show(e, problems);
     } catch (err) { if (my === seq) show(null, [err.message]); }
   }, 250);
@@ -69,13 +84,13 @@ if (nr) {
     $("#est-total").textContent = e ? money(e.total) : "—";
     const h = e ? (e.minutes >= 60 ? `${Math.floor(e.minutes / 60)} soat ${e.minutes % 60} daq` : `${e.minutes} daqiqa`) : "";
     $("#est-sub").textContent = e ? `${e.answers.toLocaleString("ru-RU")} javob · ${e.tasks} topshiriq · taxminan ${h}` : "";
-    $("#est-rows").replaceChildren(...(e ? e.rows.map(r => el("div", {}, el("span", {text: r.model, title: r.model}), el("b", {text: money(r.cost)}))) : []));
+    $("#est-rows").replaceChildren(...(e ? e.rows.map(r => el("div", {}, el("span", {text: r.model + (r.think ? " · " + r.think : ""), title: r.model}), el("b", {text: money(r.cost)}))) : []));
     if (e && e.calibrated) $("#est-cal").textContent = "oldingi baholashlardagi haqiqiy token soni hisobga olindi, lekin ±25% farq bo'lishi mumkin";
     warn.hidden = !problems.length;
     warn.replaceChildren(...problems.map(p => el("div", {text: p})));
-    start.disabled = startDisabled || problems.some(p => !p.startsWith("Narxi noma'lum"));
+    start.disabled = startDisabled || problems.some(p => !p.startsWith("Narxi noma'lum") && !p.startsWith("Qo'lda"));
   };
-  const update = () => { $("#nsel").textContent = `${boxes.filter(x => x.checked).length} / ${boxes.length} tanlangan`; estimate(); };
+  const update = () => { syncThink(); $("#nsel").textContent = `${boxes.filter(x => x.checked).length} / ${boxes.length} tanlangan`; estimate(); };
   nr.addEventListener("input", update);
   nr.addEventListener("change", update);
   update();
@@ -96,7 +111,7 @@ if (run && run.dataset.status === "running") {
     $("#cost").textContent = money(p.cost);
     $("#failed").textContent = p.failed;
     $("#rows").replaceChildren(...p.rows.map(r => el("tr", {},
-      el("td", {}, el("b", {text: r.model})),
+      el("td", {}, el("b", {text: r.model}), r.think ? [el("br"), el("small", {class: "note", text: "thinking: " + r.think + (r.manual ? " · qo'lda" : "")})] : null),
       el("td", {}, el("span", {class: "cells"}, r.cells.map(c => el("i", {class: c.st, title: c.label})))),
       el("td", {class: "r", text: `${r.done} / ${r.total}`}),
       el("td", {}, el("span", {class: "pill " + STATE[r.state][0], text: STATE[r.state][1]})))));

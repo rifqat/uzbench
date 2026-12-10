@@ -30,9 +30,13 @@ import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
+import sys
+
 from inspect_ai.log import list_eval_logs, read_eval_log
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from uzbench import reasoning as R  # noqa: E402
 
 # Saytdagi ko'nikmalar va ularga kiradigan topshiriq:dataset juftliklari
 CATS = [
@@ -165,6 +169,7 @@ def main() -> None:
     ap.add_argument("--version", help="versiya nomi (standart: oldingisidan keyingi raqam, v1, v2, ...)")
     ap.add_argument("--note", default="", help="saytda ko'rinadigan o'zgarishlar izohi")
     ap.add_argument("--allow-partial", action="store_true", help="--limit bilan qilingan baholashni ham chiqarish")
+    ap.add_argument("--think-mode", choices=sorted(R.MODES), help="thinking rejimi (panel beradi): min yoki high")
     a = ap.parse_args()
 
     scores = {}  # (model, label) -> (score, stderr, created)
@@ -172,6 +177,7 @@ def main() -> None:
     questions = {}  # (label, sample_id) -> question info
     judge = None
     partial = []
+    thinks = defaultdict(set)  # model -> loglarda ishlatilgan thinking qiymatlari
     for info in list_eval_logs(a.log_dir):
         log = read_eval_log(info)
         if log.status != "success" or not log.results:
@@ -191,6 +197,7 @@ def main() -> None:
         if prev and prev[2] > log.eval.created:
             continue  # eskiroq log
         scores[(model, label)] = (m.get("all", math.nan), m.get("stderr", math.nan), log.eval.created)
+        thinks[model].add(R.from_log(log.eval))
         for s in log.samples or []:
             key = (label, str(s.id))
             sc = next(iter((s.scores or {}).values()), None)
@@ -231,6 +238,8 @@ def main() -> None:
             "s": cat_scores,
             "ci": round(sum(cis) / len(cis) / math.sqrt(len(CATS)), 1) if cis else None,
             "tk": tk, "pin": pin, "pout": pout,
+            # thinking: bitta qiymat; topshiriqlarda har xil bo'lsa "mixed"
+            "think": next(iter(thinks[mid])) if len(thinks[mid]) == 1 else "mixed",
         })
 
     # Saytga: har topshiriqdan modellar eng ko'p kelishmagan savollar (keyin qolganlari)
@@ -255,6 +264,7 @@ def main() -> None:
         "demo": all(m.startswith("mockllm/") for m in models),
         "partial": bool(partial),
         "judge": judge,
+        "think_mode": a.think_mode,
         "cats": [{k: c[k] for k in ("k", "n", "sh", "d")} for c in CATS],
         "langs": [{"k": k, "n": v} for k, v in LANGS.items()],
         "models": out_models,

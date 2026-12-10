@@ -12,8 +12,8 @@
 #              vergul bilan birlashtirish mumkin: "core,turkic"
 #   LIMIT      har bir topshiriqdan nechta namuna (bo'sh = hammasi)
 #   MAX_CONN   bir vaqtdagi so'rovlar soni (standart 16)
-#   UZ_REASONING  fikrlash darajasi: off | low | medium | high (bo'sh = provayder standarti;
-#                 off = thinking o'chiriladi, gibrid modellarda ishlaydi)
+#   UZ_REASONING  thinking: off | on | minimal | low | medium | high | xhigh | max (bo'sh = provayder
+#                 standarti). Har model uchun alohida: models.txt qatorida reasoning=<qiymat>.
 #   UZ_SKIP_FILE  "model|topshiriq|dataset" qatorlari: shular o'tkazib yuboriladi (davom ettirish uchun)
 #   DRY_RUN=1  hech narsa ishga tushirmaydi: topshiriqlar ro'yxatini "topshiriq|dataset|args" qilib chiqaradi
 set -uo pipefail
@@ -73,12 +73,18 @@ if [[ -n "${DRY_RUN:-}" ]]; then printf '%s\n' "${SPECS[@]}"; exit 0; fi
 COMMON=(--log-dir "$LOG_DIR" --max-connections "${MAX_CONN:-16}" --fail-on-error 0.1)
 # LIMIT bilan namunalar aralashtirib olinadi (aks holda faqat birinchi kategoriya sinaladi)
 [[ -n "${LIMIT:-}" ]] && COMMON+=(--limit "$LIMIT" --sample-shuffle 42)
-case "${UZ_REASONING:-}" in
-  "") ;;
-  off) COMMON+=(-M reasoning_enabled=false) ;;   # OpenRouter: reasoning.enabled=false (hakamga ta'sir qilmaydi)
-  low|medium|high) COMMON+=(--reasoning-effort "$UZ_REASONING") ;;
-  *) echo "Noma'lum UZ_REASONING: $UZ_REASONING" >&2; exit 2 ;;
-esac
+# Thinking: qiymat -> inspect argumentlari (faqat baholanayotgan modelga; hakamga ta'sir qilmaydi).
+# models.txt qatoridagi reasoning=<qiymat> shu model uchun UZ_REASONING dan ustun.
+reasoning_args() {
+  case "$1" in
+    "") ;;
+    off) echo "-M reasoning_enabled=false" ;;   # OpenRouter: reasoning.enabled=false
+    on)  echo "-M reasoning_enabled=true" ;;
+    minimal|low|medium|high|xhigh|max) echo "--reasoning-effort $1" ;;
+    *) return 1 ;;
+  esac
+}
+reasoning_args "${UZ_REASONING:-}" >/dev/null || { echo "Noma'lum UZ_REASONING: $UZ_REASONING" >&2; exit 2; }
 if [[ -n "${UZ_JUDGE:-}" ]]; then
   COMMON+=(--model-role "grader={model: $UZ_JUDGE, temperature: 0}")
 else
@@ -89,9 +95,16 @@ echo "Log papka: $LOG_DIR"
 failures=0
 while IFS= read -r line || [[ -n "$line" ]]; do
   line="${line%%#*}"
-  read -r model envs <<<"$line"       # qator: <model> [KEY=VALUE ...]
+  read -r model rest <<<"$line"       # qator: <model> [KEY=VALUE ...] [reasoning=<qiymat>]
   [[ -z "${model:-}" ]] && continue
+  envs="" r="${UZ_REASONING:-}"
+  for kv in $rest; do
+    if [[ "$kv" == reasoning=* ]]; then r="${kv#reasoning=}"; else envs+=" $kv"; fi
+  done
+  if ! RARGS_STR=$(reasoning_args "$r"); then echo "Noma'lum reasoning: $r ($model)" >&2; exit 2; fi
+  read -r -a RARGS <<<"$RARGS_STR"
   echo "=== $model ==="
+  [[ -n "$r" ]] && echo "thinking: $r"
   for spec in "${SPECS[@]}"; do
     IFS='|' read -r task ds targs <<<"$spec"
     if [[ -n "${UZ_SKIP_FILE:-}" ]] && grep -qxF "$model|$task|$ds" "$UZ_SKIP_FILE" 2>/dev/null; then
@@ -103,7 +116,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     echo "--- $task ($ds${targs:+, $targs})"
     # shellcheck disable=SC2086  # envs ataylab bo'linadi: KEY=VALUE juftliklari
     if ! env ${envs:-} "$INSPECT" eval "uzbench/tasks.py@$task" "${TARGS[@]}" \
-        --model "$model" "${COMMON[@]}" </dev/null; then
+        --model "$model" "${COMMON[@]}" "${RARGS[@]}" </dev/null; then
       echo "XATO: $model / $task / $ds" >&2
       failures=$((failures + 1))
     fi

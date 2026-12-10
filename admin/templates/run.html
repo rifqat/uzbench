@@ -5,7 +5,7 @@
   <div>
     <div class="note" style="font-size:14px"><a href="{{ P }}/">Bosh sahifa</a> / Jarayon</div>
     <h1 style="margin-top:6px">{{ rec.name }} · {{ rec.started_at|fdate }}</h1>
-    <p class="sub">{{ rec.models|length }} model · {{ rec.suite|replace(',', ' + ') }}{% if rec.limit %} · sinov: har topshiriqdan {{ rec.limit }} ta{% endif %} · hakam {{ rec.judge|short }}{% if rec.reasoning %} · fikrlash: {{ {'off': "o'chirilgan", 'low': 'past', 'medium': "o'rta", 'high': 'yuqori'}.get(rec.reasoning, rec.reasoning) }}{% endif %}</p>
+    <p class="sub">{{ rec.models|length }} model · {{ rec.suite|replace(',', ' + ') }}{% if rec.limit %} · sinov: har topshiriqdan {{ rec.limit }} ta{% endif %} · hakam {{ rec.judge|short }}{% if rec.reasoning is mapping %} · thinking: «{{ MODES.get(rec.reasoning_mode, rec.reasoning_mode) }}» rejimi{% if rec.reasoning_manual %}, {{ rec.reasoning_manual|length }} ta model qo'lda{% endif %}{% elif rec.reasoning %} · thinking: {{ TL.get(rec.reasoning, rec.reasoning) }}{% endif %}</p>
   </div>
   {% if rec.status == 'running' %}
   <form method="post" action="{{ P }}/runs/{{ rec.id }}/stop" class="inline" data-confirm="Baholashni to'xtatasizmi? Tugallangan topshiriqlar saqlanadi, keyin davom ettirish mumkin.">
@@ -44,7 +44,7 @@
       <thead><tr><th>Model</th><th>Topshiriqlar</th><th class="r">Bajarildi</th><th>Holat</th></tr></thead>
       <tbody id="rows">
       {% for r in progress.rows %}
-        <tr><td><b>{{ r.model|short }}</b></td>
+        <tr><td><b>{{ r.model|short }}</b>{% if r.think %}<br><small class="note">thinking: {{ r.think }}{% if r.manual %} · qo'lda{% endif %}</small>{% endif %}</td>
           <td><span class="cells">{% for c in r.cells %}<i class="{{ c.st }}" title="{{ c.label }}"></i>{% endfor %}</span></td>
           <td class="r">{{ r.done }} / {{ r.total }}</td>
           <td><span class="pill {{ {'done':'ok','run':'run','err':'bad','wait':'mut'}[r.state] }}">{{ {'done':'tugadi','run':'ishlayapti','err':'xato','wait':'navbatda'}[r.state] }}</span></td></tr>

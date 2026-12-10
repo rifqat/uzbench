@@ -1,6 +1,7 @@
 """models.txt bilan ishlash. Fayl run_all.sh bilan umumiy: panel uni buzmasdan tahrirlaydi.
 
     openrouter/qwen/qwen4-35b-a3b            faol
+    openrouter/z-ai/glm-5.4 reasoning=low    thinking sozlamasi bilan (bo'lmasa: rejim bo'yicha avto)
     # off: openrouter/x-ai/grok-4.7          o'chirilgan (run_all.sh '#' dan keyingisini o'qimaydi)
 """
 
@@ -8,6 +9,8 @@ from __future__ import annotations
 
 import re
 import threading
+
+from uzbench import reasoning as R
 
 from . import store
 
@@ -35,7 +38,9 @@ def parse() -> list[dict]:
         parts = line.split()
         if not parts or not MODEL_RE.match(parts[0]):
             continue
-        out.append({"model": parts[0], "env": " ".join(parts[1:]), "active": active, "line": i})
+        rs = [x.split("=", 1)[1] for x in parts[1:] if x.startswith("reasoning=")]
+        out.append({"model": parts[0], "env": " ".join(x for x in parts[1:] if not x.startswith("reasoning=")),
+                    "reasoning": rs[-1] if rs and rs[-1] in R.VALUES else "auto", "active": active, "line": i})
     return out
 
 
@@ -88,10 +93,31 @@ def remove(model: str) -> None:
         _write(lines)
 
 
-def line_for(model: str) -> str:
-    """run_all.sh uchun qator: model va (bo'lsa) qo'shimcha muhit o'zgaruvchilari."""
+def set_reasoning(model: str, value: str) -> None:
+    """Modelning doimiy thinking sozlamasi: auto (rejim bo'yicha) yoki aniq qiymat."""
+    if value != "auto" and value not in R.VALUES:
+        raise ValueError("Noto'g'ri thinking qiymati")
+    with _lock:
+        lines = _lines()
+        i = _find(lines, model)
+        if i is None:
+            raise ValueError("Model topilmadi")
+        raw = lines[i].strip()
+        off = raw.startswith(OFF)
+        body, _, comment = (raw[len(OFF):] if off else raw).partition("#")
+        parts = [x for x in body.split() if not x.startswith("reasoning=")]
+        if value != "auto":
+            parts.append(f"reasoning={value}")
+        new = " ".join(parts) + (f"  #{comment}" if comment else "")
+        lines[i] = (OFF + new) if off else new
+        _write(lines)
+
+
+def line_for(model: str, reasoning: str | None = None) -> str:
+    """run_all.sh uchun qator: model, (bo'lsa) muhit o'zgaruvchilari va thinking qiymati."""
     for m in parse():
         if m["model"] == model:
             env = " ".join(e for e in m["env"].split() if ENV_RE.match(e))
-            return f"{model} {env}".strip()
+            r = f"reasoning={reasoning}" if reasoning else ""  # "" = provayder standarti, hech narsa yuborilmaydi
+            return " ".join(x for x in (model, env, r) if x)
     raise ValueError(f"Model topilmadi: {model}")

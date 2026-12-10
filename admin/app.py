@@ -16,6 +16,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
+from uzbench import reasoning as R
+
 from . import models_file, openrouter, publish, runs, store
 
 HERE = Path(__file__).parent
@@ -173,7 +175,17 @@ def fdate(iso: str | None) -> str:
     return f"{d.day}-{oy} {d:%H:%M}"
 
 
+def think_info(model: str, saved: str = "auto") -> dict:
+    """Kartochka uchun: tanlash mumkin bo'lgan qiymatlar va har rejimda avto nima bo'lishi."""
+    meta = openrouter.reasoning_meta(model)
+    opts = R.options(meta)
+    return {"opts": opts, "saved": saved if saved == "auto" or saved in opts else "auto",
+            "min": R.resolve(meta, "min"), "high": R.resolve(meta, "high"), "known": meta is not None,
+            "mandatory": bool(meta and meta["mandatory"])}
+
+
 templates.env.filters.update(short=short, money=money, fdate=fdate, q=quote)
+templates.env.globals.update(TL=R.LABELS, MODES=R.MODES)
 STATUS = {"running": ("ishlayapti", "run"), "finished": ("tugadi", "ok"), "stopped": ("to'xtatildi", "warn"),
           "failed": ("xato", "bad"), "interrupted": ("uzilib qoldi", "bad")}
 templates.env.globals.update(STATUS=STATUS, SUITES=runs.SUITES)
@@ -246,7 +258,8 @@ def new_run(request: Request):
     user(request)
     pr = openrouter.prices()
     ms = [m | {"short": short(m["model"]), "open": openrouter.is_open(short(m["model"])),
-               "price": pr.get(short(m["model"]))} for m in models_file.parse() if m["active"]]
+               "price": pr.get(short(m["model"])), "t": think_info(m["model"], m["reasoning"])}
+          for m in models_file.parse() if m["active"]]
     suites = []
     for k, (n, d) in runs.SUITES.items():
         try:
@@ -265,11 +278,16 @@ async def api_estimate(request: Request):
     b = await request.json()
     try:
         limit = int(b["limit"]) if b.get("limit") else None
-        e = runs.estimate(list(b.get("models", [])), runs.suite_key(list(b.get("suites", []))), limit, b.get("judge") or None)
+        models = list(b.get("models", []))
+        overrides = {k: str(v) for k, v in (b.get("reasoning") or {}).items()}
+        plan, manual = runs.reasoning_plan(models, str(b.get("mode") or "min"), overrides)
+        e = runs.estimate(models, runs.suite_key(list(b.get("suites", []))), limit, b.get("judge") or None, plan)
     except (ValueError, KeyError) as ex:
         return JSONResponse({"error": str(ex)}, status_code=400)
     e["month_left"] = float(store.load_state()["monthly_limit"]) - runs.month_spent()
-    e["rows"] = [{"model": short(r["model"]), "cost": r["cost"]} for r in e["rows"]]
+    e["rows"] = [{"model": short(r["model"]), "cost": r["cost"],
+                  "think": R.LABELS.get(plan.get(r["model"], ""), "") if r["model"] in plan else None} for r in e["rows"]]
+    e["manual"] = [short(m) for m in manual]
     return e
 
 
@@ -280,10 +298,12 @@ async def create_run(request: Request):
     check_csrf(request, form.get("csrf"))
     try:
         limit = form.get("limit") or ""
-        rid = runs.start(models=form.getlist("models"), suite_parts=form.getlist("suites"),
+        models = form.getlist("models")
+        overrides = {m: str(form.get(f"r:{m}") or "auto") for m in models}
+        rid = runs.start(models=models, suite_parts=form.getlist("suites"),
                          limit=int(limit) if limit else None, judge=(form.get("judge") or "").strip(),
-                         budget=float(form.get("budget") or 0), reasoning=form.get("reasoning") or "",
-                         name=form.get("name") or "")
+                         budget=float(form.get("budget") or 0), mode=str(form.get("mode") or "min"),
+                         overrides=overrides, name=form.get("name") or "")
     except ValueError as e:
         flash(request, str(e), "bad")
         return go(request, "/runs/new")
@@ -404,7 +424,8 @@ def models_page(request: Request):
     if site and not site.get("demo"):
         scores = {r["id"]: r["avg"] for r in publish.board(site)}
     ms = [m | {"short": short(m["model"]), "open": openrouter.is_open(short(m["model"])),
-               "price": pr.get(short(m["model"])), "score": scores.get(short(m["model"]))} for m in models_file.parse()]
+               "price": pr.get(short(m["model"])), "score": scores.get(short(m["model"])),
+               "t": think_info(m["model"], m["reasoning"])} for m in models_file.parse()]
     return render(request, "models.html", "models", models=ms)
 
 
@@ -437,6 +458,21 @@ def model_toggle(request: Request, model: str = Form(...), active: str = Form(..
     check_csrf(request, csrf)
     try:
         models_file.set_active(model, active == "1")
+    except ValueError as e:
+        flash(request, str(e), "bad")
+    return go(request, "/models")
+
+
+@app.post("/models/reasoning")
+def model_reasoning(request: Request, model: str = Form(...), value: str = Form(...), csrf: str = Form("")):
+    user(request)
+    check_csrf(request, csrf)
+    try:
+        if value != "auto" and value not in R.options(openrouter.reasoning_meta(model)):
+            raise ValueError("Bu model uchun bunday thinking qiymati yo'q")
+        models_file.set_reasoning(model, value)
+        label = "avto (rejim bo'yicha)" if value == "auto" else R.LABELS[value]
+        flash(request, f"{short(model)}: thinking — {label}")
     except ValueError as e:
         flash(request, str(e), "bad")
     return go(request, "/models")

@@ -17,6 +17,8 @@ import threading
 import uuid
 from pathlib import Path
 
+from uzbench import reasoning as R
+
 from . import runs, store
 
 PY = sys.executable
@@ -52,6 +54,9 @@ def site_data() -> dict | None:
 
 def _export(rid: str, out: Path, version: str | None, note: str, prices: bool) -> dict:
     cmd = [PY, str(EXPORT), str(runs.run_dir(rid)), "--out", str(out), "--note", note]
+    mode = (runs.load(rid) or {}).get("reasoning_mode")
+    if mode in R.MODES:
+        cmd += ["--think-mode", mode]
     if version:
         cmd += ["--version", version]
     if not prices:
@@ -111,6 +116,32 @@ def checks(rid: str, data: dict, cur: dict | None) -> list[dict]:
                 "Saytga faqat to'liq baholash chiqadi.")
     if data.get("partial"):
         add(False, "Loglarda qisqartirilgan baholash bor.", "Eksport buni rad etadi.")
+
+    # ---- thinking: hamma model bir qoida bo'yicha baholanganmi
+    if isinstance(rec.get("reasoning"), dict):
+        man = rec.get("reasoning_manual") or []
+        mode = R.MODES.get(rec.get("reasoning_mode"), rec.get("reasoning_mode"))
+        add(not man, f"Thinking: «{mode}» rejimi" + (f", {len(man)} ta model qo'lda sozlangan." if man else "."),
+            (", ".join(m.removeprefix("openrouter/") for m in man) + ": rejimdan farq qiladi, solishtirish to'liq adolatli emas.")
+            if man else "Hamma model bir xil qoida bo'yicha baholangan.")
+    else:
+        add(False, "Thinking sozlanmagan (provayder standarti).",
+            "Modellar har xil darajada o'ylagan (masalan GLM va Kimi max, GPT medium): solishtirish adolatsiz.")
+    mixed = [m["n"] for m in data.get("models", []) if m.get("think") == "mixed"]
+    if mixed:
+        add(False, "Ba'zi modellar topshiriqlarda har xil thinking bilan baholangan.", ", ".join(mixed))
+    leaks = []
+    for (m, task, _ds), h in runs._log_status(rid).items():
+        t = (h.get("think") or {}).get(m, 0)
+        if h.get("reasoning") == "off" and t:
+            leaks.append(f"{m.removeprefix('openrouter/')} ({task}: {t:,} token)".replace(",", " "))
+    if leaks:
+        add(False, "Thinking o'chiq deb belgilangan, lekin model baribir o'ylagan.",
+            "; ".join(leaks[:6]) + ". Provayder o'chirishni qo'llamagan bo'lishi mumkin: saytda bu ko'rsatiladi.")
+    if cur and not cur.get("demo") and cur.get("think_mode") and data.get("think_mode") \
+            and cur["think_mode"] != data["think_mode"]:
+        add(False, "Thinking rejimi saytdagi versiyadan farq qiladi.",
+            f"Saytda «{R.MODES[cur['think_mode']]}», yangisida «{R.MODES[data['think_mode']]}»: o'rinlar o'zgarishi rejim tufayli bo'ladi.")
     if cur and not cur.get("demo"):
         if cur.get("judge") and data.get("judge") and cur["judge"] != data["judge"]:
             add(False, "Hakam model o'zgargan.", f"Saytda {cur['judge']}, yangisida {data['judge']}: erkin yozish ballari solishtirib bo'lmaydi.")

@@ -107,6 +107,21 @@ Panel aynan shu qiymatni taniydi. Shunda havolalarga prefiks qo'shiladi, sessiya
 
 **Modellar** `models.txt` da qoladi, buyruq qatoridagi `run_all.sh` ham shuni ishlatadi. O'chirilgan model `# off: ...` ko'rinishida saqlanadi.
 
+**Thinking.** Yangi baholashda butun baholash uchun bitta rejim tanlanadi:
+- **Eng past.** Thinking'ni o'chirsa bo'ladigan modelda u o'chiriladi. O'chirib bo'lmaydigan modelga uning eng past darajasi beriladi, odatda `low`.
+- **Yuqori.** Hamma modelga `high` beriladi. Darajalari bo'lmagan modelda thinking shunchaki yoqiladi.
+
+Har model kartochkasida "Avto" turadi, u shu rejimga moslanadi. Uning o'rniga qo'lda aniq qiymat tanlash ham mumkin.
+- Ro'yxatda faqat shu model qo'llaydigan qiymatlar chiqadi. Ular OpenRouter'ning `reasoning` ma'lumotidan olinadi: thinking majburiymi va qaysi darajalar qo'llanadi.
+- Modellar sahifasida modelning doimiy sozlamasini saqlash mumkin. U `models.txt` da `reasoning=<qiymat>` bo'lib yoziladi.
+
+E'londan oldin uch holatda ogohlantirish chiqadi:
+- qo'lda tanlangan qiymat rejimdan farq qilsa;
+- thinking "o'chiq" deb belgilangan model baribir thinking tokenlarini ishlatgan bo'lsa;
+- yangi versiyaning rejimi saytdagi versiyanikidan boshqacha bo'lsa.
+
+Saytda har model nomi ostida uning thinking sozlamasi yoziladi.
+
 **E'lon qilish.**
 - Panel `export_site.py` bilan `site/` ni yangilaydi. `site/` statik sayt bo'lib, uni istalgan veb-server to'g'ridan-to'g'ri berishi mumkin. Shunda e'lon darhol ko'rinadi. Saytdagi manzillar nisbiy, shuning uchun ichki yo'l ostida ham ishlaydi, masalan `/uzbench/`.
 - GitHub Pages ixtiyoriy: Sozlamalarda repo kiritilsa, panel u yerga ham push qiladi.
@@ -166,7 +181,7 @@ Takroriy variantli noaniq qatorlar import paytida olib tashlanadi. TUMLU javobla
 ## Muhim eslatmalar
 
 - **Hakam modeli** baholanayotgan modellar ro'yxatida bo'lmagani ma'qul (o'z javobini yuqori baholashga moyil). `uz_open` natijalaridan bir qismini `inspect view`da qo'lda tekshiring.
-- **Reasoning modellar**: fikrlash tokenlari `max_tokens`ga kiradi, shuning uchun standart qiymatlar katta (8192–16384; oddiy modellar baribir erta to'xtaydi). `report.py` kesilgan javoblar sonini ko'rsatadi. Fikrlash darajasini bir xil qilish uchun `models.txt`da qatorga qo'shing: `openrouter/openai/gpt-6.1-sol INSPECT_EVAL_REASONING_EFFORT=low`.
+- **Thinking (reasoning)**: provayderlarning standart darajalari juda har xil. Masalan, GLM va Kimi `max` darajada ishlaydi, GPT `medium` darajada, Gemma esa umuman thinking'siz. Shuning uchun darajani har doim aniq bering. Qiymatni `models.txt` qatoriga yozish mumkin, masalan `openrouter/z-ai/glm-5.4 reasoning=low`, yoki hamma modellar uchun `UZ_REASONING=low` deb berish mumkin. Ruxsat etilgan qiymatlar: `off`, `on`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. Qatordagi qiymat `UZ_REASONING` dan ustun turadi. `off` OpenRouter'ga `reasoning.enabled=false` yuboradi; bu faqat thinking'ini o'chirsa bo'ladigan modellarda ishlaydi. Thinking tokenlari `max_tokens` ga kiradi (8192). `report.py` kesilgan javoblar sonini ko'rsatadi.
 - **temperature=0** faqat uni qo'llab-quvvatlaydigan modellarda ishlaydi (reasoning modellarda OpenRouter e'tiborsiz qoldiradi). Hakam ham `temperature=0` bilan chaqiriladi.
 - **Baholash qoidalari**: test javobi `ANSWER: B` formatida bo'lishi kerak (format ham sinovning bir qismi). `uz_qa` lotin yozuvini talab qiladi; sonlar (`60 000` = `60000`), apostroflar (o‘ = oʻ = o') va `Javob:` prefiksi normallashtiriladi.
 - **O'RTACHA** ustuni biror topshiriq bajarilmagan bo'lsa bo'sh (NaN) qoladi, shunda modellar faqat teng sharoitda solishtiriladi.

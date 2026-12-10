@@ -20,7 +20,14 @@
       <div class="pick">
         {% for m in models %}
         <label><input type="checkbox" name="models" value="{{ m.model }}" data-open="{{ 1 if m.open else 0 }}" checked>
-          <span><b>{{ m.short }}</b><br><small>{{ 'ochiq' if m.open else 'yopiq' }}{% if m.price %} · ${{ m.price[0] }} / ${{ m.price[1] }}{% elif not m.model.startswith('mockllm/') %} · narx noma'lum{% endif %}</small></span></label>
+          <span style="min-width:0;flex:1"><b>{{ m.short }}</b><br><small>{{ 'ochiq' if m.open else 'yopiq' }}{% if m.price %} · ${{ m.price[0] }} / ${{ m.price[1] }}{% elif not m.model.startswith('mockllm/') %} · narx noma'lum{% endif %}</small>
+            <span class="think"><small>Thinking</small>
+              <select name="r:{{ m.model }}" data-min="{{ m.t.min }}" data-high="{{ m.t.high }}" data-min-l="{{ TL[m.t.min] }}" data-high-l="{{ TL[m.t.high] }}" aria-label="{{ m.short }}: thinking">
+                <option value="auto"{{ ' selected' if m.t.saved == 'auto' }}>Avto: {{ TL[m.t.min] }}</option>
+                {% for o in m.t.opts %}<option value="{{ o }}"{{ ' selected' if m.t.saved == o }}>{{ TL[o] }}</option>{% endfor %}
+              </select><span class="pill warn" hidden>qo'lda</span>
+              {% if m.t.mandatory %}<small title="Bu modelda thinking'ni o'chirib bo'lmaydi (OpenRouter ma'lumoti)">o'chmaydi</small>{% elif not m.t.known and not m.model.startswith('mockllm/') %}<small title="OpenRouter'da thinking ma'lumoti yo'q">ma'lumot yo'q</small>{% endif %}
+            </span></span></label>
         {% endfor %}
       </div>
       {% else %}<p class="note">Faol model yo'q. <a href="{{ P }}/models">Modellar</a> bo'limida qo'shing.</p>{% endif %}
@@ -47,12 +54,18 @@
         </div>
         <p class="note" style="margin:6px 0 0">Sinovda har topshiriqdan tasodifiy savollar olinadi: arzon, lekin taxminiy. Saytga faqat to'liq baholash chiqadi. Yangi qo'shilgan modelni avval sinovdan o'tkazing.</p>
       </fieldset>
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend style="font-size:14px;font-weight:600;margin-bottom:6px">Thinking rejimi</legend>
+        <div class="seg">
+          <label><input type="radio" name="mode" value="min" checked>Eng past</label>
+          <label><input type="radio" name="mode" value="high">Yuqori</label>
+        </div>
+        <p class="note" style="margin:6px 0 0"><b>Eng past:</b> thinking o'chsa o'chiriladi, o'chmasa eng past daraja (low). <b>Yuqori:</b> hammaga high. Kartochkadagi "Avto" shu rejimga moslanadi; qo'lda tanlangan qiymat rejimdan farq qilsa, e'londa ogohlantiriladi. Bitta reyting versiyasida hamma model bir rejimda bo'lgani adolatli.</p>
+      </fieldset>
       <div class="fields">
         <label class="f">Hakam model (erkin yozish uchun)
           <input type="text" name="judge" value="{{ st.judge }}" list="judges" required spellcheck="false">
           <datalist id="judges">{% for j in judges %}<option value="{{ j }}"></option>{% endfor %}</datalist></label>
-        <label class="f">Fikrlash darajasi (reasoning)
-          <select name="reasoning"><option value="">Provayder standarti</option><option value="off">O'chirilgan: thinking yo'q</option><option value="low">Past: arzon va tez</option><option value="medium">O'rta</option><option value="high">Yuqori: qimmat</option></select></label>
         <label class="f">Nomi (ixtiyoriy)<input type="text" name="name" maxlength="80" placeholder="masalan: Dekabr, to'liq"></label>
       </div>
     </section>
