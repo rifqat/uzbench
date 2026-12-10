@@ -178,6 +178,7 @@ def main() -> None:
     judge = None
     partial = []
     thinks = defaultdict(set)  # model -> loglarda ishlatilgan thinking qiymatlari
+    usage = {}  # (model, label) -> [javoblar, kirish, chiqish, thinking] (faqat saytga chiqadigan log)
     for info in list_eval_logs(a.log_dir):
         log = read_eval_log(info)
         if log.status != "success" or not log.results:
@@ -198,6 +199,9 @@ def main() -> None:
             continue  # eskiroq log
         scores[(model, label)] = (m.get("all", math.nan), m.get("stderr", math.nan), log.eval.created)
         thinks[model].add(R.from_log(log.eval))
+        u = (log.stats.model_usage or {}).get(log.eval.model)
+        usage[(model, label)] = [log.results.total_samples or 0, (u and u.input_tokens) or 0,
+                                 (u and u.output_tokens) or 0, (u and u.reasoning_tokens) or 0]
         for s in log.samples or []:
             key = (label, str(s.id))
             sc = next(iter((s.scores or {}).values()), None)
@@ -234,7 +238,11 @@ def main() -> None:
             if v and not math.isnan(v[0]):
                 tk[code] = round(100 * v[0], 1)
         pin, pout = prices.get(mid, (None, None))
+        n, tin, tout, tthink = (sum(v[i] for (m2, _), v in usage.items() if m2 == mid) for i in range(4))
         out_models.append(meta | {
+            # baholash sarfi: javoblar, kirish/chiqish/thinking tokenlari, narx $ (hakamsiz)
+            "use": {"n": n, "in": tin, "out": tout, "think": tthink,
+                    "cost": round((tin * pin + tout * pout) / 1e6, 4) if pin is not None else None},
             "s": cat_scores,
             "ci": round(sum(cis) / len(cis) / math.sqrt(len(CATS)), 1) if cis else None,
             "tk": tk, "pin": pin, "pout": pout,

@@ -30,6 +30,7 @@ DEFAULTS = {
     "max_conn": 16,
     "monthly_limit": 100.0,
     "run_budget": 25.0,
+    "site_url": "",             # ommaviy sayt manzili (site/ papkani nginx beradi)
     "pages_repo": "",           # git@github.com:<user>/<repo>.git
     "pages_branch": "gh-pages",
     "inspect_view_url": "http://127.0.0.1:7575",

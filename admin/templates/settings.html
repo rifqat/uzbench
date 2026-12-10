@@ -49,9 +49,13 @@
   </section>
 
   <section class="card">
-    <h2>Ommaviy sayt: GitHub Pages</h2>
+    <h2>Ommaviy sayt</h2>
     <form method="post" action="{{ P }}/settings/pages" style="display:flex;flex-direction:column;gap:14px">
       <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="f">Sayt manzili<input type="url" name="site_url" value="{{ st.site_url }}" placeholder="https://example.uz/uzbench/" spellcheck="false">
+        <span class="note" style="font-weight:400">Serverdagi <code>site/</code> papkani shu manzilda veb-server beradi: e'lon <code>site/data.json</code> ni yangilashi bilan sayt darhol yangilanadi.</span></label>
+      <b style="font-size:15px">GitHub Pages (ixtiyoriy)</b>
+      <p class="note" style="margin:0">Faqat saytni GitHub Pages'da ham ko'rsatmoqchi bo'lsangiz to'ldiring. Bo'sh qoldirsangiz, e'lon faqat serverdagi saytni yangilaydi.</p>
       <div class="fields">
         <label class="f" style="flex:2 1 260px">Repo (SSH)<input type="text" name="pages_repo" value="{{ st.pages_repo }}" placeholder="git@github.com:foydalanuvchi/uzbench.git" spellcheck="false"></label>
         <label class="f" style="flex:1 1 120px">Branch<input type="text" name="pages_branch" value="{{ st.pages_branch }}" spellcheck="false"></label>

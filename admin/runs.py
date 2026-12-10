@@ -142,7 +142,7 @@ def estimate(models: list[str], suite: str, limit: int | None, judge: str | None
             n = min(limit, s["n"]) if limit else s["n"]
             answers += n
             r = plan.get(m, "")
-            hit = stats.get(f"{m}|{s['task']}|{r}")
+            hit = stats.get(f"{m}|{s['task']}|{s['ds']}|{r}") or stats.get(f"{m}|{s['task']}|{r}")
             if hit:
                 tin, tout = hit
             else:
@@ -154,7 +154,8 @@ def estimate(models: list[str], suite: str, limit: int | None, judge: str | None
     if judge and models:
         jn = sum(min(limit, s["n"]) if limit else s["n"] for s in sp if s["task"] == "uz_open") * len(models)
         jin, jout = pr.get(judge.removeprefix("openrouter/"), (0, 0))
-        jc = jn * (JUDGE_TOKENS[0] * jin + JUDGE_TOKENS[1] * jout) / 1e6
+        jt = stats.get(f"judge|{judge}") or JUDGE_TOKENS
+        jc = jn * (jt[0] * jin + jt[1] * jout) / 1e6
         if jn:
             rows.append({"model": f"Hakam: {judge.removeprefix('openrouter/')}", "cost": jc})
             total += jc
@@ -534,11 +535,65 @@ def progress(rid: str) -> dict:
 
 
 def _save_token_stats(rid: str) -> None:
-    """Haqiqiy tokenlardan (model, topshiriq) bo'yicha o'rtachani saqlaydi: keyingi narx taxmini aniqroq."""
+    """Haqiqiy tokenlardan bitta javobga o'rtachani saqlaydi: keyingi narx taxmini aniqroq.
+
+    Kalitlar: model|topshiriq|dataset|thinking, model|topshiriq|thinking (topshiriq datasetlari bo'yicha
+    tortilgan o'rtacha) va judge|hakam (baholangan bitta javobga)."""
     stats = token_stats()
-    for (m, task, _ds), h in _log_status(rid).items():
+    per_task: dict = {}
+    judge: dict = {}
+    for (m, task, ds), h in _log_status(rid).items():
         if h["status"] != "success" or not h["samples"] or m not in h["usage"]:
             continue
+        n, r = h["samples"], h.get("reasoning", "")
         tin, tout = h["usage"][m]
-        stats[f"{m}|{task}|{h.get('reasoning', '')}"] = [round(tin / h["samples"]), round(tout / h["samples"])]
+        stats[f"{m}|{task}|{ds}|{r}"] = [round(tin / n), round(tout / n)]
+        a = per_task.setdefault(f"{m}|{task}|{r}", [0, 0, 0])
+        a[0] += tin; a[1] += tout; a[2] += n
+        for jm, (jin, jout) in h["usage"].items():
+            if jm != m:
+                b = judge.setdefault(f"judge|{jm}", [0, 0, 0])
+                b[0] += jin; b[1] += jout; b[2] += n
+    for k, (tin, tout, n) in (per_task | judge).items():
+        stats[k] = [round(tin / n), round(tout / n)]
     store.write_private(store.DATA / "token_stats.json", json.dumps(stats, indent=1).encode())
+
+
+def usage(rid: str) -> dict:
+    """Har bir model bo'yicha haqiqiy token sarfi va narxi (loglardan, joriy OpenRouter narxlari bilan).
+
+    Barcha urinishlar hisoblanadi (qayta ishga tushirilgan va to'xtatilganlari ham): pul ularga ham ketgan.
+    Hakam sarfi u baholagan model qatoriga yoziladi."""
+    rec = load(rid) or {}
+    d = run_dir(rid)
+    pr = openrouter.prices()
+    price = lambda m: pr.get(m.removeprefix("openrouter/"))
+    cost = lambda m, t: (t[0] * p[0] + t[1] * p[1]) / 1e6 if (p := price(m)) else None
+    rows = {m: {"model": m, "answers": 0, "in": 0, "out": 0, "think": 0, "j_in": 0, "j_out": 0, "judge": None}
+            for m in rec.get("models", [])}
+    if d.exists():
+        for info in list_eval_logs(str(d), recursive=False):
+            h = _header(info.name)
+            if not h or h["model"] not in rows:
+                continue
+            r = rows[h["model"]]
+            r["answers"] += h["samples"] or 0
+            for um, (tin, tout) in h["usage"].items():
+                if um == h["model"]:
+                    r["in"] += tin; r["out"] += tout; r["think"] += h["think"].get(um, 0)
+                else:
+                    r["j_in"] += tin; r["j_out"] += tout; r["judge"] = um
+    out, total, unpriced = [], 0.0, []
+    for r in rows.values():
+        mc = cost(r["model"], (r["in"], r["out"]))
+        jc = cost(r["judge"], (r["j_in"], r["j_out"])) if r["judge"] else 0.0
+        if mc is None and r["in"] + r["out"] and not r["model"].startswith("mockllm/"):
+            unpriced.append(r["model"])
+        if jc is None:
+            unpriced.append(r["judge"])
+        r |= {"cost": mc or 0.0, "judge_cost": jc or 0.0, "total": (mc or 0.0) + (jc or 0.0),
+              "per_1k": ((mc or 0.0) + (jc or 0.0)) * 1000 / r["answers"] if r["answers"] else None}
+        total += r["total"]
+        out.append(r)
+    return {"rows": out, "total": total, "actual": rec.get("cost"), "unpriced": sorted(set(unpriced)),
+            "tokens": sum(r["in"] + r["out"] + r["j_in"] + r["j_out"] for r in out)}

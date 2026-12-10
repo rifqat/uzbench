@@ -384,10 +384,14 @@ function detail(m, span, r){
     : m.prev.rank == null ? `<p><b>Oldingi versiyada (${esc(HIST[0].name)}):</b> umumiy ball hisoblanmagan (ba'zi ko'nikmalar bajarilmagan).</p>`
     : `<p><b>Oldingi versiyada (${esc(HIST[0].name)}):</b> ${m.prev.rank}-o'rin, ${fmt(m.prev.avg)} ball${m.avg!=null && m.prev.avg!=null ? ` (${m.avg-m.prev.avg>=0?"+":"−"}${fmt(Math.abs(m.avg-m.prev.avg))})` : ""}.</p>`;
   const price = m.price==null ? "" : `<p><b>Narx:</b> $${esc(m.pin)} kirish, $${esc(m.pout)} chiqish (1M token uchun).</p>`;
+  const u = m.use, tk = n => n >= 1e6 ? (n/1e6).toFixed(1)+" mln" : n >= 1e3 ? Math.round(n/1e3)+" ming" : String(n);
+  const use = !u || !u.n ? "" : `<p><b>Benchmark sarfi:</b> ${u.n.toLocaleString("ru-RU")} ta javob, ${tk(u.in)} kirish va ${tk(u.out)} chiqish tokeni`
+    + `${u.think ? ` (shundan thinking ${tk(u.think)})` : ""}; javobga o'rtacha ${Math.round(u.out/u.n)} chiqish tokeni.`
+    + `${u.cost!=null ? ` Narxi: <b>$${u.cost.toFixed(2)}</b> (hakam xarajatisiz).` : ""}</p>`;
   return `<tr class="detail"><td colspan="${span}"><div class="dgrid">
     <div><h3>${esc(m.n)}${r?` · ${r}-o'rin`:""}</h3>${bars}</div>
     <div>${order.length?`<p><b>Eng kuchli:</b> ${esc(order[0][0].toLowerCase())} (${esc(order[0][1])}). <b>Eng zaif:</b> ${esc(order.at(-1)[0].toLowerCase())} (${esc(order.at(-1)[1])}).</p>`:""}
-    ${pv}${price}<p class="note">Model ID: <code>${esc(m.id)}</code><br><a href="#javoblar" data-ans-model="${esc(m.id)}">Bu modelning javoblarini ko'rish</a></p></div>
+    ${pv}${price}${use}<p class="note">Model ID: <code>${esc(m.id)}</code><br><a href="#javoblar" data-ans-model="${esc(m.id)}">Bu modelning javoblarini ko'rish</a></p></div>
   </div></td></tr>`;
 }
 

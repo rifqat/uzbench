@@ -59,6 +59,33 @@
     </ul>
   </section>
 </div>
+{% if usage.tokens %}
+<section class="card">
+  <h2>Xarajat va tokenlar</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Model</th><th class="r">Javoblar</th><th class="r">Kirish</th><th class="r">Chiqish</th><th class="r">shundan thinking</th>
+      <th class="r">Model narxi</th><th class="r">Hakam</th><th class="r">Jami</th><th class="r">1000 javobga</th></tr></thead>
+    <tbody>
+    {% for r in usage.rows|sort(attribute='total', reverse=true) %}
+      <tr><td><b>{{ r.model|short }}</b></td>
+        <td class="r">{{ "{:,}".format(r.answers).replace(",", " ") }}</td>
+        <td class="r" title="{{ r['in'] }}">{{ r['in']|tok }}</td>
+        <td class="r" title="{{ r.out }}">{{ r.out|tok }}</td>
+        <td class="r" title="{{ r.think }}">{{ r.think|tok if r.think else "—" }}</td>
+        <td class="r">{{ r.cost|money }}</td>
+        <td class="r" title="{% if r.judge %}{{ r.judge|short }}: {{ r.j_in|tok }} kirish, {{ r.j_out|tok }} chiqish{% endif %}">{{ r.judge_cost|money if r.judge else "—" }}</td>
+        <td class="r"><b>{{ r.total|money }}</b></td>
+        <td class="r">{{ r.per_1k|money if r.per_1k is not none else "—" }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td><b>Jami</b></td><td></td><td colspan="3" class="r">{{ usage.tokens|tok }} token</td><td></td><td></td>
+      <td class="r"><b>{{ usage.total|money }}</b></td><td></td></tr></tfoot>
+  </table></div>
+  <p class="note" style="margin:10px 0 0">Loglardagi tokenlar × OpenRouter'ning joriy narxlari; qayta urinishlar ham kiradi. Hakam ustuni: shu modelning ochiq javoblarini baholash narxi.
+    {% if usage.actual is not none %}OpenRouter hisobidan haqiqiy sarf: <b>{{ usage.actual|money }}</b>{% if usage.actual - usage.total > 0.01 %} (farq: provayderlar narxi turlicha, yaxlitlash yoki shu vaqtda kalit bilan qilingan boshqa so'rovlar){% endif %}.{% endif %}
+    {% if usage.unpriced %}Narxi topilmadi: {{ usage.unpriced|map('short')|join(', ') }}.{% endif %}</p>
+</section>
+{% endif %}
 <section class="card">
   <h2>Jurnal (run_all.sh)</h2>
   <pre class="log" id="log">{{ progress.log }}</pre>

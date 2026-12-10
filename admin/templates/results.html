@@ -49,7 +49,7 @@
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
         <button class="btn pri" type="button" id="pub-btn" disabled style="min-height:50px;padding:0 22px">Saytga e'lon qilish</button>
         <span class="note" style="flex:1 1 240px">Saytga faqat ballar va namunaviy javoblar chiqadi: API kalit va server fayllari hech qachon chiqmaydi.
-          {% if st.pages_repo %}So'ng GitHub Pages'ga yuboriladi ({{ st.pages_branch }}).{% else %}GitHub Pages hali <a href="{{ P }}/settings" style="color:#8fe9f3">sozlanmagan</a>: faqat serverdagi site/ yangilanadi.{% endif %}</span>
+          {% if st.site_url %}Sayt darhol yangilanadi: <a href="{{ st.site_url }}" target="_blank" rel="noopener" style="color:#8fe9f3">{{ st.site_url }}</a>.{% else %}Serverdagi site/ papka yangilanadi.{% endif %}{% if st.pages_repo %} GitHub Pages'ga ham yuboriladi ({{ st.pages_branch }}).{% endif %}</span>
       </div>
       <div id="pub-result" role="status"></div>
       {% endif %}
@@ -58,6 +58,7 @@
 
     <section class="card">
       <h2>Hozir saytda{% if site and site.version %}: {{ site.version.name }}{% endif %}{% if site and site.demo %} <span class="pill warn">namuna</span>{% endif %}</h2>
+      {% if st.site_url %}<p class="note" style="margin:-6px 0 12px"><a href="{{ st.site_url }}" target="_blank" rel="noopener">{{ st.site_url }}</a></p>{% endif %}
       {% if site_board %}
       <div class="scroll"><table>
         <thead><tr><th>#</th><th>Model</th><th class="r">Ball</th></tr></thead>
@@ -66,7 +67,7 @@
       {% else %}<p class="note">Saytda hali natija yo'q.</p>{% endif %}
       {% if st.published %}
       <h2 style="margin-top:18px;font-size:16px">E'lonlar tarixi</h2>
-      <ul class="events">{% for p in st.published[:8] %}<li><time>{{ p.at|fdate }}</time><span><b>{{ p.version }}</b> · {{ p.run }}{% if not p.pushed %} · faqat serverda{% endif %}</span></li>{% endfor %}</ul>
+      <ul class="events">{% for p in st.published[:8] %}<li><time>{{ p.at|fdate }}</time><span><b>{{ p.version }}</b> · {{ p.run }}{% if p.pushed %} · GitHub Pages{% endif %}</span></li>{% endfor %}</ul>
       {% endif %}
     </section>
   </div>

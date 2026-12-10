@@ -182,10 +182,11 @@ def _publish(rid: str, version: str, note: str) -> dict:
         if (store.SITE / "versions").exists():
             shutil.move(str(store.SITE / "versions"), bk / "versions")
     data = _export(rid, store.SITE / "data.json", version or None, note, prices=True)
-    pushed, push_msg = False, "GitHub Pages sozlanmagan: sayt faqat serverdagi site/ papkada yangilandi."
     st = store.load_state()
+    url = st.get("site_url")
+    pushed, push_msg = False, (f"Sayt yangilandi: {url}" if url else "Serverdagi site/ papka yangilandi.")
     if st.get("pages_repo"):
-        push_msg = push_site(data["version"]["name"])
+        push_msg = (f"Sayt yangilandi: {url}. " if url else "") + push_site(data["version"]["name"])
         pushed = True
     hist = st.get("published", [])
     hist.insert(0, {"version": data["version"]["name"], "run": rid, "at": runs.now(), "pushed": pushed})

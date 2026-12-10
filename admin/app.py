@@ -164,6 +164,12 @@ def money(v) -> str:
     return "—" if v is None else f"${v:,.2f}"
 
 
+def tok(n) -> str:
+    """Token soni qisqa: 2.4M, 160K, 950."""
+    n = n or 0
+    return f"{n / 1e6:.1f}M" if n >= 1e6 else f"{n / 1e3:.0f}K" if n >= 1e4 else f"{n / 1e3:.1f}K" if n >= 1e3 else str(n)
+
+
 def fdate(iso: str | None) -> str:
     if not iso:
         return "—"
@@ -184,7 +190,7 @@ def think_info(model: str, saved: str = "auto") -> dict:
             "mandatory": bool(meta and meta["mandatory"])}
 
 
-templates.env.filters.update(short=short, money=money, fdate=fdate, q=quote)
+templates.env.filters.update(short=short, money=money, fdate=fdate, q=quote, tok=tok)
 templates.env.globals.update(TL=R.LABELS, MODES=R.MODES)
 STATUS = {"running": ("ishlayapti", "run"), "finished": ("tugadi", "ok"), "stopped": ("to'xtatildi", "warn"),
           "failed": ("xato", "bad"), "interrupted": ("uzilib qoldi", "bad")}
@@ -321,7 +327,7 @@ def run_page(request: Request, rid: str):
         rec = None
     if not rec:
         raise HTTPException(404, "Baholash topilmadi")
-    return render(request, "run.html", "run", rec=rec, progress=runs.progress(rid))
+    return render(request, "run.html", "run", rec=rec, progress=runs.progress(rid), usage=runs.usage(rid))
 
 
 @app.get("/runs/current/go")
@@ -552,15 +558,18 @@ def settings_general(request: Request, monthly_limit: float = Form(...), run_bud
 
 
 @app.post("/settings/pages")
-def settings_pages(request: Request, pages_repo: str = Form(""), pages_branch: str = Form("gh-pages"), csrf: str = Form("")):
+def settings_pages(request: Request, pages_repo: str = Form(""), pages_branch: str = Form("gh-pages"),
+                   site_url: str = Form(""), csrf: str = Form("")):
     user(request)
     check_csrf(request, csrf)
-    repo, branch = pages_repo.strip(), pages_branch.strip() or "gh-pages"
-    if repo and not publish.REPO_RE.match(repo) or not publish.BRANCH_RE.match(branch):
+    repo, branch, url = pages_repo.strip(), pages_branch.strip() or "gh-pages", site_url.strip()
+    if url and not re.match(r"^https?://[^\s\"'<>]{1,200}$", url):
+        flash(request, "Sayt manzili https://... ko'rinishida bo'lsin.", "bad")
+    elif repo and not publish.REPO_RE.match(repo) or not publish.BRANCH_RE.match(branch):
         flash(request, "Repo manzili git@github.com:<foydalanuvchi>/<repo>.git ko'rinishida bo'lsin.", "bad")
     else:
-        store.save_state(pages_repo=repo, pages_branch=branch)
-        flash(request, "GitHub Pages sozlamalari saqlandi.")
+        store.save_state(site_url=url, pages_repo=repo, pages_branch=branch)
+        flash(request, "Ommaviy sayt sozlamalari saqlandi.")
     return go(request, "/settings")
 
 
