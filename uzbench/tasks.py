@@ -53,6 +53,54 @@ Quyidagi test savoliga javob bering. Avval qadamma-qadam o'ylang, javobingizning
 {choices}
 """.strip()
 
+# Prompt tili tajribasi (-T lang=en): ko'rsatmalar inglizcha, savollar va o'zbekcha javob talabi o'sha.
+# Asosiy reyting har doim lang=uz bilan.
+SYSTEM_EN = "You are a helpful assistant. Answer the user only in Uzbek (Latin script), accurately and correctly."
+
+MCQ_TEMPLATE_EN = r"""
+Answer the following multiple choice question. Your response should be only 'ANSWER: $LETTER' (without quotes), where LETTER is one of {letters}.
+
+{question}
+
+{choices}
+""".strip()
+
+MCQ_TEMPLATE_EN_COT = r"""
+Answer the following multiple choice question. Think step by step first; the last line of your response should be 'ANSWER: $LETTER' (without quotes), where LETTER is one of {letters}.
+
+{question}
+
+{choices}
+""".strip()
+
+PROMPTS = {
+    "uz": {"system": SYSTEM_UZ, "mcq": MCQ_TEMPLATE_UZ, "mcq_cot": MCQ_TEMPLATE_UZ_COT,
+           "short": " Javobni iloji boricha qisqa yozing: faqat so'z, son yoki ibora.",
+           "translator": "Siz professional tarjimonsiz. Faqat tarjimaning o'zini yozing, izoh qo'shmang."},
+    "en": {"system": SYSTEM_EN, "mcq": MCQ_TEMPLATE_EN, "mcq_cot": MCQ_TEMPLATE_EN_COT,
+           "short": " Keep the answer as short as possible: only a word, number or phrase.",
+           "translator": "You are a professional translator. Write only the translation itself, without comments."},
+}
+# lang=en da tarjima topshirig'idagi o'zbekcha ko'rsatma qatori ham inglizchaga almashtiriladi
+INPUT_PREFIX_EN = {"Quyidagi gapni o'zbek tiliga tarjima qiling:": "Translate the following sentence into Uzbek:"}
+
+
+def _prompts(lang: str) -> dict:
+    if lang not in PROMPTS:
+        raise ValueError(f"lang: {sorted(PROMPTS)} dan biri bo'lsin, berildi: {lang!r}")
+    return PROMPTS[lang]
+
+
+def _en_inputs(ds):
+    """Namuna boshidagi o'zbekcha ko'rsatma qatorini inglizchasiga almashtiradi (faqat lang=en)."""
+    for smp in ds:
+        if isinstance(smp.input, str):
+            for uz, en in INPUT_PREFIX_EN.items():
+                if smp.input.startswith(uz):
+                    smp.input = en + smp.input[len(uz):]
+    return ds
+
+
 JUDGE_INSTRUCTIONS_UZ = """
 You are grading an answer to a task that was given in Uzbek. The criterion describes what a good answer must contain.
 
@@ -152,16 +200,22 @@ def chrf_score():
 # Topshiriqlar
 # ---------------------------------------------------------------------------
 @task
-def uz_mcq(dataset: str = "mcq.jsonl", cot: bool = False, shuffle_choices: bool = False):
-    """Test (ko'p tanlovli) savollar. Generatsiya rejimi: lokal va API modellar uchun bir xil."""
+def uz_mcq(dataset: str = "mcq.jsonl", cot: bool = True, shuffle_choices: bool = False, lang: str = "uz"):
+    """Test (ko'p tanlovli) savollar. Generatsiya rejimi: lokal va API modellar uchun bir xil.
+
+    cot=True (standart): model avval qadamma-qadam o'ylaydi, oxirgi qatorda ANSWER: X. Sabab: "faqat
+    javobni yozing" shablonida ba'zi modellar talabni buzib o'ylab yozardi, boshqalari bo'ysunardi, va
+    "Bilim" balli bilimni emas, shu xulqni o'lchardi (2026-12 tajribasi: farq 12 ballgacha).
+    cot=False: faqat javob harfi (eski shablon)."""
+    pr = _prompts(lang)
     ds = _dataset(dataset, choices=True)
     if shuffle_choices:
         ds.shuffle_choices(seed=42)
     return Task(
         dataset=ds,
         solver=[
-            system_message(SYSTEM_UZ),
-            multiple_choice(template=MCQ_TEMPLATE_UZ_COT if cot else MCQ_TEMPLATE_UZ, cot=cot),
+            system_message(pr["system"]),
+            multiple_choice(template=pr["mcq_cot"] if cot else pr["mcq"], cot=cot),
         ],
         scorer=choice(),
         metrics=[grouped(accuracy(), "category"), stderr()],
@@ -170,12 +224,13 @@ def uz_mcq(dataset: str = "mcq.jsonl", cot: bool = False, shuffle_choices: bool 
 
 
 @task
-def uz_qa(dataset: str = "qa.jsonl", mode: str = "includes"):
+def uz_qa(dataset: str = "qa.jsonl", mode: str = "includes", lang: str = "uz"):
     """Qisqa javobli savollar (faktlar, hisob, grammatika)."""
+    pr = _prompts(lang)
     return Task(
         dataset=_dataset(dataset),
         solver=[
-            system_message(SYSTEM_UZ + " Javobni iloji boricha qisqa yozing: faqat so'z, son yoki ibora."),
+            system_message(pr["system"] + pr["short"]),
             generate(),
         ],
         scorer=uz_answer_match(mode=mode),
@@ -185,7 +240,7 @@ def uz_qa(dataset: str = "qa.jsonl", mode: str = "includes"):
 
 
 @task
-def uz_open(dataset: str = "open.jsonl", judge_model: str | None = None):
+def uz_open(dataset: str = "open.jsonl", judge_model: str | None = None, lang: str = "uz"):
     """Ochiq javobli topshiriqlar: LLM-hakam baholaydi (C=1, P=0.5, I=0).
 
     Hakam modeli: `--model-role grader=openrouter/anthropic/claude-opus-5.5` yoki `-T judge_model=...`.
@@ -193,7 +248,7 @@ def uz_open(dataset: str = "open.jsonl", judge_model: str | None = None):
     """
     return Task(
         dataset=_dataset(dataset),
-        solver=[system_message(SYSTEM_UZ), generate()],
+        solver=[system_message(_prompts(lang)["system"]), generate()],
         scorer=model_graded_qa(
             instructions=JUDGE_INSTRUCTIONS_UZ,  # C/P/I shkalasi shu yerda belgilangan
             model=judge_model,
@@ -204,14 +259,14 @@ def uz_open(dataset: str = "open.jsonl", judge_model: str | None = None):
 
 
 @task
-def uz_translate(dataset: str = "translate.jsonl"):
+def uz_translate(dataset: str = "translate.jsonl", lang: str = "uz"):
     """Tarjima (uz<->en, uz<->ru): chrF++ bilan baholanadi."""
+    pr = _prompts(lang)
+    ds = _dataset(dataset)
     return Task(
-        dataset=_dataset(dataset),
+        dataset=_en_inputs(ds) if lang == "en" else ds,
         solver=[
-            system_message(
-                "Siz professional tarjimonsiz. Faqat tarjimaning o'zini yozing, izoh qo'shmang."
-            ),
+            system_message(pr["translator"]),
             generate(),
         ],
         scorer=chrf_score(),

@@ -133,7 +133,7 @@ Saytda har model nomi ostida uning thinking sozlamasi yoziladi.
 
 | Topshiriq | Nima | Baholash |
 |---|---|---|
-| `uz_mcq` | Test savollari (A/B/C/D) | `choice` — aniqlik. `-T cot=true` — fikrlab javob berish |
+| `uz_mcq` | Test savollari (A/B/C/D) | `choice` — aniqlik. Standart: avval o'ylab, oxirida `ANSWER: X`; `-T cot=false` — faqat harf |
 | `uz_qa` | Qisqa javob (son, so'z, ibora) | o'zbekcha apostroflarni normallashtirib moslik; `target` bir nechta variant bo'lishi mumkin |
 | `uz_open` | Ochiq javob (yozish, tushuntirish, xulosa, ko'rsatma) | LLM-hakam: C=1, P=0.5, I=0. O'zbek tilida bo'lmagan javob = I |
 | `uz_translate` | Tarjima | chrF++ (0–1) |
@@ -183,6 +183,8 @@ Takroriy variantli noaniq qatorlar import paytida olib tashlanadi. TUMLU javobla
 - **Hakam modeli** baholanayotgan modellar ro'yxatida bo'lmagani ma'qul (o'z javobini yuqori baholashga moyil). `uz_open` natijalaridan bir qismini `inspect view`da qo'lda tekshiring.
 - **Thinking (reasoning)**: provayderlarning standart darajalari juda har xil. Masalan, GLM va Kimi `max` darajada ishlaydi, GPT `medium` darajada, Gemma esa umuman thinking'siz. Shuning uchun darajani har doim aniq bering. Qiymatni `models.txt` qatoriga yozish mumkin, masalan `openrouter/z-ai/glm-5.4 reasoning=low`, yoki hamma modellar uchun `UZ_REASONING=low` deb berish mumkin. Ruxsat etilgan qiymatlar: `off`, `on`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. Qatordagi qiymat `UZ_REASONING` dan ustun turadi. `off` OpenRouter'ga `reasoning.enabled=false` yuboradi; bu faqat thinking'ini o'chirsa bo'ladigan modellarda ishlaydi. Thinking tokenlari `max_tokens` ga kiradi (8192). `report.py` kesilgan javoblar sonini ko'rsatadi.
 - **temperature=0** faqat uni qo'llab-quvvatlaydigan modellarda ishlaydi (reasoning modellarda OpenRouter e'tiborsiz qoldiradi). Hakam ham `temperature=0` bilan chaqiriladi.
+- **Test savollarida o'ylash (CoT)**: standart shablonda model avval qadamma-qadam o'ylaydi, oxirgi qatorda `ANSWER: X` yozadi. Oldingi "faqat javobni yozing" shablonida ba'zi modellar talabni buzib o'ylab yozardi, boshqalari bo'ysunardi. Natijada "Bilim" balli bilimni emas, shu xulqni o'lchardi: farq 12 ballgacha, turkiy tillarda 18 ballgacha yetgan. Eski shablon: `-T cot=false` yoki `UZ_MCQ_COT=0`. CoT test javoblarini ~4–6 baravar uzaytiradi.
+- **Prompt tili**: ko'rsatmalar o'zbekcha. `-T lang=en` (yoki `UZ_PROMPT_LANG=en`) ularni inglizchaga almashtiradi, bu faqat tajriba uchun. Tajribada prompt tilining o'zi ballga deyarli ta'sir qilmadi, farq shovqin ichida qoldi. Bir xil savollarda baholashlarni solishtirish: `scripts/compare_runs.py uz=logs/A en=logs/B`.
 - **Baholash qoidalari**: test javobi `ANSWER: B` formatida bo'lishi kerak (format ham sinovning bir qismi). `uz_qa` lotin yozuvini talab qiladi; sonlar (`60 000` = `60000`), apostroflar (o‘ = oʻ = o') va `Javob:` prefiksi normallashtiriladi.
 - **O'RTACHA** ustuni biror topshiriq bajarilmagan bo'lsa bo'sh (NaN) qoladi, shunda modellar faqat teng sharoitda solishtiriladi.
 - **Narx**: to'liq tashqi to'plam ~5700 namuna × model soni. Avval `LIMIT=20` bilan sinang.

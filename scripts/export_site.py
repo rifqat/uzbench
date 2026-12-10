@@ -178,6 +178,7 @@ def main() -> None:
     judge = None
     partial = []
     thinks = defaultdict(set)  # model -> loglarda ishlatilgan thinking qiymatlari
+    cots = set()  # uz_mcq loglaridagi cot qiymatlari (eski loglarda task_args'da yo'q bo'lsa: False)
     usage = {}  # (model, label) -> [javoblar, kirish, chiqish, thinking] (faqat saytga chiqadigan log)
     for info in list_eval_logs(a.log_dir):
         log = read_eval_log(info)
@@ -199,6 +200,8 @@ def main() -> None:
             continue  # eskiroq log
         scores[(model, label)] = (m.get("all", math.nan), m.get("stderr", math.nan), log.eval.created)
         thinks[model].add(R.from_log(log.eval))
+        if task == "uz_mcq":
+            cots.add(bool((log.eval.task_args or {}).get("cot", False)))
         u = (log.stats.model_usage or {}).get(log.eval.model)
         usage[(model, label)] = [log.results.total_samples or 0, (u and u.input_tokens) or 0,
                                  (u and u.output_tokens) or 0, (u and u.reasoning_tokens) or 0]
@@ -273,6 +276,8 @@ def main() -> None:
         "partial": bool(partial),
         "judge": judge,
         "think_mode": a.think_mode,
+        # test savollari: True — avval o'ylab, keyin javob; False — faqat harf; "mixed" — aralash
+        "mcq_cot": (next(iter(cots)) if len(cots) == 1 else "mixed") if cots else None,
         "cats": [{k: c[k] for k in ("k", "n", "sh", "d")} for c in CATS],
         "langs": [{"k": k, "n": v} for k, v in LANGS.items()],
         "models": out_models,

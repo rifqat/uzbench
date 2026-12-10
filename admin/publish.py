@@ -138,6 +138,14 @@ def checks(rid: str, data: dict, cur: dict | None) -> list[dict]:
     if leaks:
         add(False, "Thinking o'chiq deb belgilangan, lekin model baribir o'ylagan.",
             "; ".join(leaks[:6]) + ". Provayder o'chirishni qo'llamagan bo'lishi mumkin: saytda bu ko'rsatiladi.")
+    if data.get("mcq_cot") == "mixed":
+        add(False, "Test savollari aralash shablon bilan baholangan.",
+            "Ba'zi loglarda model o'ylab javob bergan (cot), ba'zilarida faqat harf yozgan: ballar solishtirib bo'lmaydi.")
+    if cur and not cur.get("demo") and data.get("mcq_cot") in (True, False) \
+            and bool(cur.get("mcq_cot")) != data["mcq_cot"]:
+        add(True, "Test savollari shabloni saytdagi versiyadan farq qiladi.",
+            "Yangisida test savollarida model " + ("avval o'ylab, keyin javob beradi" if data["mcq_cot"] else "faqat harf yozadi")
+            + ": «Bilim» va turkiy tillar ballari shu sababli o'zgaradi. E'lon izohida yozib qo'ying.")
     if cur and not cur.get("demo") and cur.get("think_mode") and data.get("think_mode") \
             and cur["think_mode"] != data["think_mode"]:
         add(False, "Thinking rejimi saytdagi versiyadan farq qiladi.",

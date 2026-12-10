@@ -15,6 +15,9 @@
 #   UZ_REASONING  thinking: off | on | minimal | low | medium | high | xhigh | max (bo'sh = provayder
 #                 standarti). Har model uchun alohida: models.txt qatorida reasoning=<qiymat>.
 #   UZ_SKIP_FILE  "model|topshiriq|dataset" qatorlari: shular o'tkazib yuboriladi (davom ettirish uchun)
+#   UZ_PROMPT_LANG  ko'rsatmalar tili: uz (standart, reyting) | en (tajriba: -T lang=en)
+#   UZ_MCQ_COT    test savollari: standart avval qadamma-qadam o'ylash, oxirida ANSWER: X;
+#                 UZ_MCQ_COT=0 — eski shablon, faqat javob harfi (-T cot=false)
 #   DRY_RUN=1  hech narsa ishga tushirmaydi: topshiriqlar ro'yxatini "topshiriq|dataset|args" qilib chiqaradi
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -113,6 +116,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     fi
     TARGS=(-T "dataset=$ds")
     [[ -n "$targs" ]] && TARGS+=(-T "$targs")
+    [[ -n "${UZ_PROMPT_LANG:-}" && "$UZ_PROMPT_LANG" != uz ]] && TARGS+=(-T "lang=$UZ_PROMPT_LANG")
+    [[ "$task" == uz_mcq && "${UZ_MCQ_COT:-}" == 0 ]] && TARGS+=(-T "cot=false")
     echo "--- $task ($ds${targs:+, $targs})"
     # shellcheck disable=SC2086  # envs ataylab bo'linadi: KEY=VALUE juftliklari
     if ! env ${envs:-} "$INSPECT" eval "uzbench/tasks.py@$task" "${TARGS[@]}" \

@@ -246,7 +246,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-bet
   <h2>Qanday baholanadi</h2>
   <p class="note" style="max-width:70ch">Barcha modellar bir xil promptlar bilan, temperature 0 da, OpenRouter orqali sinaladi. Har bir javob, prompt va baho ochiq loglarda saqlanadi, shuning uchun istalgan natijani tekshirish mumkin. Saytga faqat barcha savollarda o'tkazilgan to'liq baholash chiqadi: savollarning bir qismida qilingan sinov natijalari e'lon qilinmaydi. <span id="think-note" hidden></span></p>
   <div class="cards" style="margin-top:18px">
-    <div class="card"><div class="big">Test</div><h3>Bilim va imlo</h3><p class="note">TUMLU maktab fanlari, UzLiB imlo va leksika savollari. Model faqat harfni tanlaydi, aniqlik o'lchanadi.</p></div>
+    <div class="card"><div class="big">Test</div><h3>Bilim va imlo</h3><p class="note">TUMLU maktab fanlari, UzLiB imlo va leksika savollari. <span id="mcq-note">Model faqat harfni tanlaydi</span>, aniqlik o'lchanadi.</p></div>
     <div class="card"><div class="big">Tushunish</div><h3>Belebele</h3><p class="note">O'zbekcha matnni o'qib, savolga javob berish. Matn va savol bir xil, faqat til farq qiladi.</p></div>
     <div class="card"><div class="big">chrF++</div><h3>Tarjima</h3><p class="note">FLORES-200: ingliz va o'zbek tillari orasida ikki yo'nalishda. Apostrof variantlari (o‘, oʻ, o') bir xil hisoblanadi.</p></div>
     <div class="card"><div class="big">Hakam</div><h3>Erkin yozish</h3><p class="note">Xat, tushuntirish, xulosa, rasmiy ariza. Hakam model mazmun, o'zbek tilining sifati va ko'rsatmaga amal qilishni baholaydi; boshqa tildagi javob 0 ball.</p></div>
@@ -316,6 +316,7 @@ if (D.demo) $("demo").hidden = false;
   if (md === "min") tn.textContent = "Bu versiyada modellar «eng past thinking» rejimida baholangan: thinking'ni o'chirsa bo'ladigan modellarda u o'chiq, o'chirib bo'lmaydiganlarida eng past daraja (low). Har model nomi ostida uning sozlamasi yozilgan.";
   else if (md === "high") tn.textContent = "Bu versiyada modellar «yuqori thinking» rejimida baholangan: hamma modelga high daraja (darajasi yo'q modellarda thinking yoqilgan). Har model nomi ostida uning sozlamasi yozilgan.";
   tn.hidden = !tn.textContent;
+  if (D.mcq_cot === true) $("mcq-note").textContent = "Model avval qadamma-qadam o'ylaydi, oxirgi qatorda javob harfini yozadi";
 }
 if (D.partial) $("partial").hidden = false;
 const V = D.version, HIST = (D.history || []).filter(h => VNAME.test(h.name || ""));
