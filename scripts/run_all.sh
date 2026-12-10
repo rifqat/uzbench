@@ -12,7 +12,8 @@
 #              vergul bilan birlashtirish mumkin: "core,turkic"
 #   LIMIT      har bir topshiriqdan nechta namuna (bo'sh = hammasi)
 #   MAX_CONN   bir vaqtdagi so'rovlar soni (standart 16)
-#   UZ_REASONING  fikrlash darajasi: low | medium | high (bo'sh = provayder standarti)
+#   UZ_REASONING  fikrlash darajasi: off | low | medium | high (bo'sh = provayder standarti;
+#                 off = thinking o'chiriladi, gibrid modellarda ishlaydi)
 #   UZ_SKIP_FILE  "model|topshiriq|dataset" qatorlari: shular o'tkazib yuboriladi (davom ettirish uchun)
 #   DRY_RUN=1  hech narsa ishga tushirmaydi: topshiriqlar ro'yxatini "topshiriq|dataset|args" qilib chiqaradi
 set -uo pipefail
@@ -74,6 +75,7 @@ COMMON=(--log-dir "$LOG_DIR" --max-connections "${MAX_CONN:-16}" --fail-on-error
 [[ -n "${LIMIT:-}" ]] && COMMON+=(--limit "$LIMIT" --sample-shuffle 42)
 case "${UZ_REASONING:-}" in
   "") ;;
+  off) COMMON+=(-M reasoning_enabled=false) ;;   # OpenRouter: reasoning.enabled=false (hakamga ta'sir qilmaydi)
   low|medium|high) COMMON+=(--reasoning-effort "$UZ_REASONING") ;;
   *) echo "Noma'lum UZ_REASONING: $UZ_REASONING" >&2; exit 2 ;;
 esac

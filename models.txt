@@ -5,12 +5,12 @@
 # --- Open-weight (ochiq) modellar ---
 openrouter/qwen/qwen4-35b-a3b
 openrouter/deepseek/deepseek-v4.1-flash
-openrouter/z-ai/glm-5.4
-openrouter/moonshotai/kimi-k3.1-pro
-openrouter/mistralai/mistral-large-4-0
+# off: openrouter/z-ai/glm-5.4
+# off: openrouter/moonshotai/kimi-k3.1-pro
+# off: openrouter/mistralai/mistral-large-4-0
 
 # --- Yopiq (pulli) modellar ---
-openrouter/anthropic/claude-sonnet-5.5
-openrouter/openai/gpt-6.1-sol
-openrouter/google/gemini-4-hydrogen
-openrouter/x-ai/grok-4.7
+
+# --- Panel orqali qo'shilgan ---
+openrouter/google/gemma-4-26b-a4b-it
+openrouter/google/gemma-4-31b-it

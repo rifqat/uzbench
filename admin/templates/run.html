@@ -5,7 +5,7 @@
   <div>
     <div class="note" style="font-size:14px"><a href="{{ P }}/">Bosh sahifa</a> / Jarayon</div>
     <h1 style="margin-top:6px">{{ rec.name }} · {{ rec.started_at|fdate }}</h1>
-    <p class="sub">{{ rec.models|length }} model · {{ rec.suite|replace(',', ' + ') }}{% if rec.limit %} · sinov: har topshiriqdan {{ rec.limit }} ta{% endif %} · hakam {{ rec.judge|short }}{% if rec.reasoning %} · fikrlash: {{ rec.reasoning }}{% endif %}</p>
+    <p class="sub">{{ rec.models|length }} model · {{ rec.suite|replace(',', ' + ') }}{% if rec.limit %} · sinov: har topshiriqdan {{ rec.limit }} ta{% endif %} · hakam {{ rec.judge|short }}{% if rec.reasoning %} · fikrlash: {{ {'off': "o'chirilgan", 'low': 'past', 'medium': "o'rta", 'high': 'yuqori'}.get(rec.reasoning, rec.reasoning) }}{% endif %}</p>
   </div>
   {% if rec.status == 'running' %}
   <form method="post" action="{{ P }}/runs/{{ rec.id }}/stop" class="inline" data-confirm="Baholashni to'xtatasizmi? Tugallangan topshiriqlar saqlanadi, keyin davom ettirish mumkin.">

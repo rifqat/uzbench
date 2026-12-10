@@ -210,7 +210,7 @@ def start(models: list[str], suite_parts: list[str], limit: int | None, judge: s
         raise ValueError("Boshqa baholash ishlayapti: avval u tugashini kuting yoki to'xtating")
     if not models:
         raise ValueError("Kamida bitta model tanlang")
-    if reasoning not in ("", "low", "medium", "high"):
+    if reasoning not in ("", "off", "low", "medium", "high"):
         raise ValueError("Noto'g'ri fikrlash darajasi")
     if limit is not None and limit < 1:
         raise ValueError("Hajm musbat son bo'lsin")

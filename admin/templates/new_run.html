@@ -52,7 +52,7 @@
           <input type="text" name="judge" value="{{ st.judge }}" list="judges" required spellcheck="false">
           <datalist id="judges">{% for j in judges %}<option value="{{ j }}"></option>{% endfor %}</datalist></label>
         <label class="f">Fikrlash darajasi (reasoning)
-          <select name="reasoning"><option value="">Provayder standarti</option><option value="low">Past: arzon va tez</option><option value="medium">O'rta</option><option value="high">Yuqori: qimmat</option></select></label>
+          <select name="reasoning"><option value="">Provayder standarti</option><option value="off">O'chirilgan: thinking yo'q</option><option value="low">Past: arzon va tez</option><option value="medium">O'rta</option><option value="high">Yuqori: qimmat</option></select></label>
         <label class="f">Nomi (ixtiyoriy)<input type="text" name="name" maxlength="80" placeholder="masalan: Dekabr, to'liq"></label>
       </div>
     </section>
